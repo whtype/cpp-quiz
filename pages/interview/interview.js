@@ -15,18 +15,29 @@ Page({
   open:function(course,restart){
     I.open(cards,this.model,course,Date.now(),restart)
     var index=0;this.data.courses.forEach(function(c,i){if(c.key===this.model.course)index=i},this)
-    this.setData({courseIndex:index,showCode:false});this.refresh()
+    this.setData({courseIndex:index});this.nextCard()
   },
-  refresh:function(){this.setData(I.view(cards,this.model,Date.now()));this.save()},
+  nextCard:function(){
+    this.setData({showCode:false,showPrevious:false,showFollowUp:false})
+    this.refresh(function(){if(wx.pageScrollTo)wx.pageScrollTo({scrollTop:0,duration:0})})
+  },
+  refresh:function(done){this.setData(I.view(cards,this.model,Date.now()),done);this.save()},
   save:function(){store.setPref('interviewPractice',this.model)},
   chooseCourse:function(e){var c=this.data.courses[Number(e.detail.value)];if(c)this.open(c.key)},
   inputDraft:function(e){I.draft(cards,this.model,this.data.card.id,e.detail.value);this.save()},
-  reveal:function(){I.reveal(cards,this.model,this.data.card.id);this.refresh()},
+  reveal:function(){
+    if(I.reveal(cards,this.model,this.data.card.id))this.refresh(function(){
+      if(wx.pageScrollTo)wx.pageScrollTo({selector:'#oral-answer',duration:150})
+    })
+  },
   rate:function(e){
     var d=e.currentTarget.dataset
-    if(I.rate(cards,this.model,d.id,Number(d.grade),Date.now())){this.setData({showCode:false});this.refresh()}
+    if(I.rate(cards,this.model,d.id,Number(d.grade),Date.now()))this.nextCard()
   },
+  retryWeak:function(){if(I.retryWeak(cards,this.model))this.nextCard()},
   nextRound:function(){this.open(this.model.course,true)},
+  toggleFollowUp:function(){this.setData({showFollowUp:!this.data.showFollowUp})},
+  togglePrevious:function(){this.setData({showPrevious:!this.data.showPrevious})},
   toggleCode:function(){this.setData({showCode:!this.data.showCode})},
   reference:function(){var r=this.data.card.reference;if(r&&/^https:\/\//.test(r.url))wx.setClipboardData({data:r.url})},
   onHide:function(){if(this.model)this.save()},

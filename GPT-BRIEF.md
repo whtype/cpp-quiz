@@ -1,5 +1,7 @@
 # 给接手这个项目的 AI 的说明
 
+> v2.9 增加 24 道追问解析、本轮逐题复盘与薄弱题重练。每轮 grades 独立于全局 records，重练时 previous 草稿仅在揭示后提供。可用 `node tools/test-cpp-solutions.js` 编译运行 7 份内置 C++17 参考代码。
+
 > **2026-11-01 / v2.8**：原 750 道选择题之外新增 24 张独立面试自测卡（12 章、17 口述 + 7 手写），入口 pages/interview 与 preview-interview.js/css，共用 utils/interview.js。自测存储在原偏好 key 的 interviewPractice 字段，不改变选择题成绩；按章节保存草稿与进度，自评后建议 1/3/7 天复习。不提供代码在线运行或自动评分。新增 test-interview-practice.js、test-cpp-content.js 验证。20 道旧题修正标准边界与单选歧义，原 ID 和答案索引保留。保留远程的 JSON 校验和 #wrong/#fav 列表深链修复。
 
 > v3.3 网页已改为真实学习记录，发布目标为 https://whtype.github.io/cpp-quiz/ 。web-storage.js 适配 localStorage，web-runtime.js 复用 utils/store.js；不要恢复演示成绩和假收藏。网页与微信数据不互通。发布前额外运行 node tools/test-web.js。

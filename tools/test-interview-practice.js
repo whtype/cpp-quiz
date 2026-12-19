@@ -39,3 +39,73 @@ bank.forEach(function(q){
   if(q.kind==='手写')assert.ok(q.solution&&q.checks.length>=3&&q.starter)
 })
 console.log('PASS interview content structure: 24 unique cards, 12 chapters, prompts/rubrics/references/handwritten cases')
+
+var round={}
+I.open(bank,round,'',now)
+function answer(grade) {
+  var id=I.current(bank,round).id
+  I.draft(bank,round,id,'answer '+id)
+  I.reveal(bank,round,id)
+  assert.ok(I.rate(bank,round,id,grade,now))
+}
+;[1,2,0,2,2].forEach(answer)
+var report=I.view(bank,round,now)
+assert.strictEqual(report.weakCount,2,'only weak answers should be offered for retry')
+assert.deepStrictEqual(report.review.map(function(r){return r.grade}),[1,2,0,2,2])
+I.open(bank,round,'arrays',now)
+answer(2)
+I.open(bank,round,'',now)
+assert.strictEqual(I.view(bank,round,now).review[2].grade,0,'another chapter must not rewrite this round')
+var prior=JSON.stringify(round.records)
+assert.ok(I.retryWeak(bank,round))
+assert.strictEqual(I.retryWeak(bank,round),false,'double taps cannot restart a live retry')
+assert.strictEqual(JSON.stringify(round.records),prior,'starting a retry cannot reschedule cards')
+assert.strictEqual(I.current(bank,round).id,'oral03','lowest grade first')
+assert.strictEqual(I.view(bank,round,now).draft,'')
+assert.strictEqual(I.view(bank,round,now).revealed,false)
+I.reveal(bank,round,'oral03')
+assert.strictEqual(I.view(bank,round,now).previousDraft,'answer oral03')
+assert.ok(I.rate(bank,round,'oral03',2,now))
+round=JSON.parse(JSON.stringify(round))
+I.open(bank,round,'',now)
+assert.strictEqual(I.current(bank,round).id,'oral01')
+answer(2)
+assert.strictEqual(I.view(bank,round,now).weakCount,0)
+assert.strictEqual(I.retryWeak(bank,round),false)
+assert.ok(bank.every(function(c){return c.followUpAnswer&&c.followUpAnswer!==c.followUp}),'every follow-up needs an answer')
+console.log('PASS round recap, isolated ratings, weak-only retry, draft comparison and follow-up coverage')
+
+var legacy={sessions:{arrays:{ids:['oral03','oral04'],idx:1,drafts:{oral03:'old draft'},revealed:{oral03:true}}},
+  records:{oral03:{grade:0,dueAt:now+day,attempts:1}}}
+I.open(bank,legacy,'arrays',now)
+I.reveal(bank,legacy,'oral04')
+I.rate(bank,legacy,'oral04',2,now)
+assert.ok(I.retryWeak(bank,legacy))
+assert.strictEqual(I.current(bank,legacy).id,'oral03')
+I.reveal(bank,legacy,'oral03')
+assert.strictEqual(I.view(bank,legacy,now).previousDraft,'old draft')
+
+var saved={},page
+global.wx={
+  getStorageSync:function(key){return saved[key]&&JSON.parse(saved[key])},
+  setStorageSync:function(key,value){saved[key]=JSON.stringify(value)}
+}
+global.Page=function(def){page=def}
+require('../pages/interview/interview')
+page.setData=function(data,done){Object.assign(this.data,data);if(done)done()}
+page.onLoad({course:'arrays'})
+page.inputDraft({detail:{value:'old answer'}})
+page.reveal()
+page.toggleFollowUp()
+page.rate({currentTarget:{dataset:{id:'oral03',grade:1}}})
+assert.strictEqual(page.data.showFollowUp,false)
+page.reveal()
+page.rate({currentTarget:{dataset:{id:'oral04',grade:2}}})
+assert.strictEqual(page.data.weakCount,1)
+page.retryWeak()
+page.onLoad({})
+assert.strictEqual(page.data.total,1)
+assert.strictEqual(page.data.previousDraft,'')
+page.reveal()
+assert.strictEqual(page.data.previousDraft,'old answer')
+console.log('PASS v2.8 migration and WeChat page events, persisted retry and hidden answers')

@@ -8,7 +8,7 @@ var CLOUD_ENV = ''
 
 App({
   globalData: {
-    version: '2.8.0',
+    version: '2.9.0',
     cloudEnv: CLOUD_ENV,
     cloudReady: false,
     booting: false,

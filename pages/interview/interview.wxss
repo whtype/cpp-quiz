@@ -16,3 +16,11 @@
 .oral-rate { flex: 1; margin: 0; padding: 20rpx 6rpx; font-size: 26rpx; line-height: 1.8; border: 1rpx solid var(--line); border-radius: 14rpx; background: white; }
 .oral-rate text { display: block; color: var(--ink-2); font-size: 21rpx; }
 .oral-finish { padding-top: 24rpx; }
+.oral-explain { background:var(--paper-2); border-radius:16rpx; padding:24rpx; font-size:27rpx; line-height:1.85; overflow-wrap:anywhere; }
+.oral-list { margin:32rpx 0 40rpx; padding:0 28rpx; border-radius:24rpx; background:white; border:2rpx solid var(--line); }
+.oral-row { display:flex; align-items:center; justify-content:space-between; gap:24rpx; padding:28rpx 0; line-height:1.6; font-size:28rpx; overflow-wrap:anywhere; }
+.oral-row + .oral-row { border-top:2rpx solid var(--line); }
+.oral-grade { color:var(--accent-2); font-size:24rpx; flex-shrink:0; }
+.oral-good { color:var(--ok); }
+.oral-finish .btn + .btn { margin-top:20rpx; }
+.oral-prompt, .oral-point { overflow-wrap:anywhere; }

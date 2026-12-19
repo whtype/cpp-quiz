@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>C++ 刷题</title>
-<meta name="cpp-quiz-release" content="2.8.0-interview">
+<meta name="cpp-quiz-release" content="2.9.0-recap">
 <link rel="icon" href="data:,">
 <style>
   :root{
@@ -998,6 +998,8 @@ if (_isPrac) {
     else { _c = _parts[1] }
   }
   startPractice(_m, _c)
+} else if (_hash === 'interview') {
+  openInterview()
 } else if (_hash === 'wrong' || _hash === 'fav') {
   state.page = 'wrong'
   state.tab = _hash
