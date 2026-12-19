@@ -19,10 +19,11 @@ function changeTheme(){
 function syncTheme(){
   var dark=document.documentElement.dataset.theme==='dark'
   document.getElementById('theme').setAttribute('aria-pressed',String(dark))
-  document.querySelector('meta[name="theme-color"]').content=dark?'#172322':'#ffffff'
+  document.querySelector('meta[name="theme-color"]').content=dark?'#161b22':'#ffffff'
 }
 if(document.querySelector)syncTheme()
 var paths={
+  list:'M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5',
   calendar:'M4 6q0-1 2-1h12q2 0 2 2v12q0 2-2 2H6q-2 0-2-2ZM8 3v4m8-4v4M4 10h16m-12 5 3 3 5-5',
   flag:'M5 21V4q4-2 8 0t7 0v10q-3 2-7 0t-8 0',
   adjust:'M3 7h3m5 0h10M3 17h10m5 0h3M6 7a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0m7 10a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0',
@@ -201,6 +202,8 @@ function mountPage(el,html){
   el.innerHTML=html
   if(page==='home')requestAnimationFrame(loadDirectory)
   if(document.querySelectorAll){
+    document.getElementById('progress-menu').open=false
+    updateProgress()
     var activeNumber=el.querySelector('.numbers [aria-current]')
     if(activeNumber){
       var grid=activeNumber.parentElement
@@ -244,8 +247,19 @@ function routeToPage(){
   render()
 }
 
+document.addEventListener('click',function(e){
+  if(!e.target.closest('#progress-menu'))document.getElementById('progress-menu').open=false
+})
 document.addEventListener('keydown',function(e){
-  if(e.key==='Escape')closeBook()
+  var progress=document.getElementById('progress-menu')
+  if(e.key==='Escape'){closeBook();progress.open=false}
+  if(progress.open)return
+  if(state.page==='home'&&e.key==='/'&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.isComposing&&
+     !e.target.closest('input,textarea,select,dialog,[contenteditable]')){
+    var input=document.getElementById('query')
+    if(input){e.preventDefault();input.focus();input.select()}
+    return
+  }
   if(state.loading||!['exam','practice'].includes(state.page)||e.repeat||e.altKey||e.ctrlKey||e.metaKey||
     document.querySelector('dialog[open]')||e.target.closest('input:not([role=switch]),textarea,select,[contenteditable]'))return
   var key=e.key.toUpperCase(),q=cur.list[cur.idx],a=cur.answers[q.id]

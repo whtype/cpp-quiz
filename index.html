@@ -6,7 +6,7 @@
 <title>C++ 刷题 | 选择题库与章节练习</title>
 <meta name="description" content="免费在线练习 C++。3021 道选择题、12 个章节和 4 个拓展专题、500 道面试口述题、7 道手写自测、12 道手写实战，含数组、指针、STL、异常处理等专题，随做随看解析，支持错题重练。">
 <meta name="theme-color" content="#ffffff">
-<meta name="cpp-quiz-release" content="3.9.0-practice">
+<meta name="cpp-quiz-release" content="3.10.1-practice">
 <link rel="canonical" href="https://whtype.github.io/cpp-quiz/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="C++ 刷题 | 每天 20 题，练好 C++">
@@ -17,28 +17,32 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="C++ 刷题网站和扫码入口">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="site/mark.svg?v=3.9.0" type="image/svg+xml">
+<link rel="icon" href="site/mark.svg?v=3.10.1" type="image/svg+xml">
 <script>
 try{if(localStorage.getItem('quizTheme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}
 </script>
-<link rel="stylesheet" href="site/components.css?v=3.9.0">
-<link rel="stylesheet" href="preview-learning.css?v=3.9.0">
-<link rel="stylesheet" href="preview-interview.css?v=3.9.0">
-<link rel="stylesheet" href="site/main.css?v=3.9.0">
-<link rel="stylesheet" href="site/practice.css?v=3.9.0">
-<link rel="stylesheet" href="site/choices.css?v=3.9.0">
+<link rel="stylesheet" href="site/components.css?v=3.10.1">
+<link rel="stylesheet" href="preview-learning.css?v=3.10.1">
+<link rel="stylesheet" href="preview-interview.css?v=3.10.1">
+<link rel="stylesheet" href="site/main.css?v=3.10.1">
+<link rel="stylesheet" href="site/practice.css?v=3.10.1">
+<link rel="stylesheet" href="site/choices.css?v=3.10.1">
 </head>
 <body>
 <header class="top"><div class="wrap toolbar">
-  <a class="brand" href="#home"><img src="site/mark.svg?v=3.9.0" width="36" height="36" alt="">C++ 刷题</a>
+  <a class="brand" href="#home"><img src="site/mark.svg?v=3.10.1" width="36" height="36" alt="">C++ 刷题</a>
   <nav aria-label="主要导航">
     <a href="#home">选择题库</a><a href="#learn">章节练习</a><a href="#wrong">错题本</a><a href="#fav">我的收藏</a>
   </nav>
+  <details class="progress-menu" id="progress-menu">
+    <summary aria-label="学习进度"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19v-6m6 6V5m6 14V9m5 10V3"/></svg><span id="daily-count">今日进度</span></summary>
+    <div id="progress-detail"></div>
+  </details>
   <button id="theme" type="button" aria-label="深色模式" title="切换明暗主题" onclick="changeTheme()">
     <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></svg>
     <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
   </button>
-  <button class="share" onclick="openShare()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4"/></svg>分享</button>
+  <button class="share" aria-label="分享" onclick="openShare()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4"/></svg>分享</button>
 </div></header>
 <main class="wrap" id="screen">
   <h1>C++ 选择题库与章节练习</h1>
@@ -49,30 +53,30 @@ try{if(localStorage.getItem('quizTheme')==='dark')document.documentElement.datas
 <div class="sheetwrap" id="sheetwrap"><div class="smask" onclick="closeBook()"></div><div class="spane" id="spane"></div></div>
 <dialog id="mobile-sheet" aria-label="答题卡"></dialog>
 <dialog id="share-box" aria-labelledby="share-title"></dialog>
-<script src="site/qrcode.js?v=3.9.0"></script>
+<script src="site/qrcode.js?v=3.10.1"></script>
 <script>var module = { exports: {} }</script>
-<script src="utils/adapter.js?v=3.9.0"></script>
+<script src="utils/adapter.js?v=3.10.1"></script>
 <script>var CppAdapter = module.exports; module = { exports: {} }</script>
-<script src="site/catalog.js?v=3.9.0"></script>
-<script src="site/bank-config.js?v=3.9.0"></script>
-<script src="data/cases.js?v=3.9.0"></script>
-<script src="site/loader.js?v=3.9.0"></script>
-<script src="data/questions.js?v=3.9.0"></script>
-<script src="data/books.js?v=3.9.0"></script>
-<script src="utils/learning.js?v=3.9.0"></script>
-<script src="utils/interview.js?v=3.9.0"></script>
-<script src="data/interview-bank.js?v=3.9.0"></script>
-<script src="data/interview-cards.js?v=3.9.0"></script>
-<script src="preview-learning.js?v=3.9.0"></script>
-<script src="web-storage.js?v=3.9.0"></script>
+<script src="site/catalog.js?v=3.10.1"></script>
+<script src="site/bank-config.js?v=3.10.1"></script>
+<script src="data/cases.js?v=3.10.1"></script>
+<script src="site/loader.js?v=3.10.1"></script>
+<script src="data/questions.js?v=3.10.1"></script>
+<script src="data/books.js?v=3.10.1"></script>
+<script src="utils/learning.js?v=3.10.1"></script>
+<script src="utils/interview.js?v=3.10.1"></script>
+<script src="data/interview-bank.js?v=3.10.1"></script>
+<script src="data/interview-cards.js?v=3.10.1"></script>
+<script src="preview-learning.js?v=3.10.1"></script>
+<script src="web-storage.js?v=3.10.1"></script>
 <script>module = { exports: {} }</script>
-<script src="utils/store.js?v=3.9.0"></script>
+<script src="utils/store.js?v=3.10.1"></script>
 <script>var WebStore = module.exports</script>
-<script src="site/lab-view.js?v=3.9.0"></script>
-<script src="site/pages.js?v=3.9.0"></script>
-<script src="web-runtime.js?v=3.9.0"></script>
-<script src="preview-interview.js?v=3.9.0"></script>
-<script src="site/choices.js?v=3.9.0"></script>
-<script src="site/site.js?v=3.9.0"></script>
+<script src="site/lab-view.js?v=3.10.1"></script>
+<script src="site/pages.js?v=3.10.1"></script>
+<script src="web-runtime.js?v=3.10.1"></script>
+<script src="preview-interview.js?v=3.10.1"></script>
+<script src="site/choices.js?v=3.10.1"></script>
+<script src="site/site.js?v=3.10.1"></script>
 </body>
 </html>

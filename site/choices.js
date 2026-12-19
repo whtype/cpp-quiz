@@ -14,23 +14,43 @@ function todayCount(add){
   if(add){day.count+=add;wx.setStorageSync('choicesToday',day)}
   return day.count
 }
+function updateProgress(){
+  var today=todayCount()
+  document.getElementById('daily-count').textContent='今日 '+today+' / 20'
+  document.getElementById('progress-detail').innerHTML='<b>今日已答 '+today+' / 20 题</b>'+
+    '<progress max="20" value="'+Math.min(today,20)+'"></progress>'+
+    '<div>累计已练 <b>'+MOCK_ANS+' 题</b></div><div>正确率 <b>'+(MOCK_ANS?MOCK_ACC+'%':'—')+'</b></div>'+
+    '<a href="#wrong">待复习 <b>'+MOCK_WRONG.length+' 题 →</b></a>'
+}
 function choiceHome(){
-  var resume=cur.list.length&&!cur.completed, f=LEARN_FILTER
-  var n=resume?cur.list.length:Math.min(roundCount(f.count),CppLearning.select(quiz.QUESTIONS,f).length)
-  var title=resume?(state.mode==='study'?lessonName(cur.studyCourse,cur.studyUnit):titleOf()):lessonName(f.course,f.unit),today=todayCount()
+  var resume=cur.list.length&&!cur.completed
   var oral=CppInterview.summary(CppInterviewCards,ORAL_STATE.records||{},'',Date.now())
-  return '<div class="daily"><section class="launch"><div class="eyebrow">'+icon(resume?'clock':'calendar')+(resume?'上次练习':'每日练习')+'</div>'+
-    '<h1>'+title+'</h1><p>'+(resume?'第 '+(cur.idx+1)+' / '+n+' 题':levelName(f.level)+'<i></i>本轮 '+n+' 题')+'</p>'+
-    '<div class="actions"><button class="primary" onclick="startToday()">'+(resume?'继续刷题':'开始刷题')+icon('arrow')+'</button>'+
-    '<a href="#learn">'+icon('adjust')+'自选章节</a></div></section>'+
-    '<section class="metrics"><div class="goal"><div><h2>今日目标</h2><b>'+today+' <small>/ 20 题</small></b></div>'+
-    (today>=20?'<span>已达成</span>':'')+'<i style="--pct:'+Math.min(100,today*5)+'%">'+icon(today>=20?'check':'flag')+'</i></div>'+
-    '<div class="totals"><div><span>'+icon('book')+'累计已练</span><b>'+MOCK_ANS+'</b></div><div><span>'+icon('target')+'正确率</span><b>'+(MOCK_ANS?MOCK_ACC+'%':'—')+'</b></div>'+
-    '<a href="#wrong"><span>'+icon('review')+'待复习</span><b>'+MOCK_WRONG.length+icon('right')+'</b></a></div></section></div>'+
-    '<section id="directory"><div class="dir-top"><h2>选择题库</h2><span id="matchCount" aria-live="polite">'+quiz.QUESTIONS.length+' 题</span>'+
-    '<button class="mix" id="mix" disabled onclick="mixRound()">'+icon('shuffle')+'随机练习</button></div>'+
-    '<div id="filters"></div><div id="results"><p class="dir-msg" role="status">正在加载题目目录…</p></div></section>'+
-    '<div class="more-links"><a href="#interview">面试自测 · '+oral.spoken+' 口述 · '+oral.written+' 手写</a><a href="#coding/basics">手写实战 ↗</a></div>'
+  var loadingFilter=!resume&&filterActive()
+  matches=[]
+  return '<aside class="subjects" aria-label="题库章节" id="subjects"></aside>'+
+    '<section id="directory"><div class="dir-top"><h1><span id="dir-heading">选择题库</span><span class="mobile-heading">选择题库</span></h1><span id="matchCount" aria-live="polite">'+quiz.QUESTIONS.length+' 题</span>'+
+    '<div class="dir-actions"><button class="mix" id="mix" disabled onclick="mixRound()">'+icon('shuffle')+'随机练习</button>'+
+    '<button class="primary" id="dir-start" onclick="startDirectory()" '+(loadingFilter?'disabled':'')+'>'+(resume?'继续刷题':'开始刷题')+icon('arrow')+'</button></div></div>'+
+    '<div id="filters"></div><div id="results"><p class="dir-msg" role="status">正在加载题目目录…</p></div>'+
+    '<div class="more-links"><a href="#interview">面试自测 · '+oral.spoken+' 口述 · '+oral.written+' 手写</a><a href="#coding/basics">手写实战 ↗</a></div></section>'
+}
+function filterActive(){
+  return !!(filtersNow.course||filtersNow.kind||filtersNow.level||filtersNow.status||filtersNow.term.trim()||filtersNow.page>1)
+}
+function startDirectory(){
+  if((!cur.list.length||cur.completed)&&filterActive()&&matches.length)fromRow((filtersNow.page-1)*directoryPageSize)
+  else startToday()
+}
+function subjectList(){
+  var totals=new Map()
+  directoryRows.forEach(function(row){
+    row.topics.forEach(function(t){totals.set(t.course,(totals.get(t.course)||0)+1)})
+  })
+  return CppLearning.PRACTICE_COURSES.map(function(c,i){
+    var heading=i===1?'<h2>C++ 章节</h2>':c.key==='trace'?'<h2>拓展专题</h2>':''
+    return heading+'<button type="button" aria-pressed="'+(filtersNow.course===c.key)+'" onclick="setFilter(\'course\',\''+c.key+'\')">'+
+      icon(c.key||'list')+(c.key?c.label:'全部题目')+'<small>'+(i?totals.get(c.key)||0:directoryRows.length)+'</small></button>'
+  }).join('')
 }
 function loadDirectory(){
   if(state.page!=='home')return
@@ -51,7 +71,7 @@ function ensureTitles(){
       else reject(Error('目录加载失败'))
     }
     var timer=setTimeout(finish,12000)
-    tag.src='site/titles.js?v=3.9.0'
+    tag.src='site/titles.js?v=3.10.1'
     tag.onload=tag.onerror=finish
     document.head.appendChild(tag)
   }).finally(function(){directoryRequest=null})
@@ -78,13 +98,15 @@ function buildDirectory(){
   })
 }
 function filterSelect(field,label,items){
-  return '<select aria-label="'+label+'" onchange="setFilter(\''+field+'\',this.value)"><option value="">'+label+'</option>'+
+  return '<select class="filter-'+field+'" aria-label="'+label+'" onchange="setFilter(\''+field+'\',this.value)"><option value="">'+label+'</option>'+
     items.map(function(k){return '<option value="'+k[0]+'" '+(filtersNow[field]===k[0]?'selected':'')+'>'+esc(k[1])+'</option>'}).join('')+'</select>'
 }
 function showFilters(){
   var units=CppLearning.units(filtersNow.course)
+  document.getElementById('subjects').innerHTML=subjectList()
+  document.getElementById('dir-heading').textContent=filtersNow.course?CppLearning.courseLabel(filtersNow.course):'选择题库'
   document.getElementById('filters').innerHTML='<label class="find">'+icon('search')+
-    '<input type="search" id="query" aria-label="搜索题目" maxlength="100" placeholder="搜索题号、题干或知识点" oninput="if(!event.isComposing)setFilter(\'term\',this.value)" oncompositionend="setFilter(\'term\',this.value)"></label>'+
+    '<input type="search" id="query" aria-keyshortcuts="/" aria-label="搜索题目" maxlength="100" placeholder="搜索题号、题干或知识点" oninput="if(!event.isComposing)setFilter(\'term\',this.value)" oncompositionend="setFilter(\'term\',this.value)"><kbd>/</kbd></label>'+
     filterSelect('course','全部章节',chapterList.map(function(c){return [c.key,c.label]}))+
     (units.length?filterSelect('unit','全部知识点',units):'')+
     filterSelect('level','全部难度',[['1','基础'],['2','进阶'],['3','挑战']])+
@@ -104,7 +126,19 @@ function showDirectory(){
 }
 function setFilter(key,value){
   filtersNow[key]=value;filtersNow.page=1
-  if(key==='course'){filtersNow.unit='';showFilters()}
+  if(key==='course'){
+    filtersNow.unit=''
+    showFilters()
+    var subjects=document.getElementById('subjects')
+    if(subjects.querySelector){
+      var current=subjects.querySelector('[aria-pressed=true]')
+      if(current&&current.offsetWidth){
+        current.focus({preventScroll:true})
+        if(document.getElementById('filters').getBoundingClientRect().top<0)window.scrollTo(0,0)
+      }
+      else document.querySelector('.filter-course').focus({preventScroll:true})
+    }
+  }
   drawDirectory()
 }
 function resetDirectory(){
@@ -129,18 +163,26 @@ function drawDirectory(){
   f.page=Math.max(1,Math.min(Math.floor(f.page)||1,pages))
   try{sessionStorage.setItem('choiceFilters',JSON.stringify(f))}catch(e){}
   document.getElementById('matchCount').textContent=total+' 题'
+  var startButton=document.getElementById('dir-start'),resume=cur.list.length&&!cur.completed
+  var filtered=filterActive()&&!resume
+  startButton.disabled=filtered&&!total
+  startButton.innerHTML=(resume?'继续刷题':filtered?'顺序练习':'开始刷题')+icon('arrow')
+  startButton.title=resume?titleOf()+' · 第 '+(cur.idx+1)+' / '+cur.list.length+' 题':filtered?'从本页第一题开始，最多 10 题':'按章节练习设置开始'
   var mix=document.getElementById('mix')
   mix.disabled=!total
   mix.innerHTML=icon('shuffle')+(total?'随机练 '+Math.min(total,10)+' 题':'随机练习')
   var start=(f.page-1)*directoryPageSize
-  var h='<div class="dir-grid dir-label"><span>状态</span><span>题目</span><span>章节</span><span>题型</span><span>难度</span><span>收藏</span></div>'
+  var h='<div class="dir-grid dir-label"><span>状态</span><span>题目</span><span>'+(f.course?'知识点':'章节')+'</span><span>题型</span><span>难度</span><span>收藏</span></div>'
   matches.slice(start,start+directoryPageSize).forEach(function(row,index){
     var i=index+start,q=row.q,r=s.records[q.id]
     var topic=row.topics.find(function(c){return c.course===f.course})||row.topics[0]
+    var topicText=topic?(f.course?topic.detail:topic.label):'其他'
+    var prefix=topicText+' · '
+    var displayTitle=row.title.startsWith(prefix)?row.title.slice(prefix.length):row.title
     var badge=!r?'未练习':r.last?'已答对':'上次答错'
     h+='<div class="dir-row"><button class="dir-grid" onclick="fromRow('+i+')">'+
       '<span class="status '+(!r?'':r.last?'passed':'missed')+'" title="'+badge+'" aria-label="'+badge+'">'+(r?icon(r.last?'check':'cross'):'')+'</span>'+
-      '<span class="dir-title"><em>'+row.no+'.</em><span>'+esc(row.title)+'</span></span><span class="dir-topic">'+(topic?topic.label:'其他')+'</span>'+
+      '<span class="dir-title"><em>'+row.no+'.</em><span>'+esc(displayTitle)+'</span></span><span class="dir-topic">'+esc(topicText)+'</span>'+
       '<span>'+(TYPE_NAME[row.kind]||'选择题')+'</span><span class="tier tier-'+q.level+'">'+LEVEL_NAME[q.level]+'</span></button>'+
       '<button class="save-star" aria-label="收藏第 '+row.no+' 题" aria-pressed="'+fav.has(q.id)+'" onclick="starRow('+i+')">'+icon('star')+'</button></div>'
   })
