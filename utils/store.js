@@ -179,16 +179,44 @@ function catStat(cat, questions) {
   }
 }
 
+// v3.7 changed the position of the correct choice on selected single-answer cards.
+// Restore the chosen slot in both web snapshots and mini-program result items.
+// Legacy aggregate stats lack the original selections and stay historical.
+var oldBSlots=(function(){
+  var map={}
+  'i141 i150 i154 i161 i162 i176 i178 i188 i85 i99 si002'.split(' ').forEach(function(id){map[id]=0})
+  'i01 i105 i111 i113 i136 i149 i155 i159 i160 i167 i170 i172 i187 i194 i195 i196 i198 i53 i55 i80 i83 i87 i90 i96 si006 si022 si026 si034'.split(' ').forEach(function(id){map[id]=2})
+  'i107 i110 i115 i130 i132 i133 i134 i138 i140 i142 i157 i165 i179 i181 i183 i190 i191 i193 i199 i31 i36 i47 i65 i93 si014 si046'.split(' ').forEach(function(id){map[id]=3})
+  return map
+})()
+function restoreSlots(snapshot){
+  if(!snapshot||snapshot.choiceVersion)return snapshot
+  function restore(id,a){
+    if(!a||!Array.isArray(a.picked)||a.picked.length!==1)return
+    var target=oldBSlots[id],pick=a.picked[0]
+    if(typeof target==='number')a.picked=[pick===1?target:pick===target?1:pick]
+    // i174 was mis-keyed in v3.6. The original merge description was in A.
+    if(id==='i174'&&a.answered)a.right=pick===0
+  }
+  Object.keys(snapshot.answers||{}).forEach(function(id){restore(id,snapshot.answers[id])})
+  if(Array.isArray(snapshot.items)){
+    snapshot.items.forEach(function(item){restore(item.id,item)})
+    snapshot.correct=snapshot.items.filter(function(item){return item.right}).length
+  }
+  snapshot.choiceVersion=1
+  return snapshot
+}
+
 /** 保存一次练习结果，供结果页读取 */
 function setSession(session) {
   try {
-    wx.setStorageSync(SESSION_KEY, session)
+    wx.setStorageSync(SESSION_KEY, Object.assign({},session,{choiceVersion:1}))
   } catch (e) {}
 }
 
 function getSession() {
   try {
-    return wx.getStorageSync(SESSION_KEY) || null
+    return restoreSlots(wx.getStorageSync(SESSION_KEY)) || null
   } catch (e) {
     return null
   }
@@ -256,7 +284,7 @@ function resetAll() {
 
 function saveProgress(p) {
   try {
-    wx.setStorageSync(PROGRESS_KEY, p)
+    wx.setStorageSync(PROGRESS_KEY, Object.assign({},p,{choiceVersion:1}))
   } catch (e) {}
 }
 
@@ -264,7 +292,7 @@ function getProgress() {
   try {
     var p = wx.getStorageSync(PROGRESS_KEY)
     if (!p || !p.list || !p.list.length) return null
-    return p
+    return restoreSlots(p)
   } catch (e) {
     return null
   }

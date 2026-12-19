@@ -1,10 +1,32 @@
 /* Browser presentation of the same interview model used by the mini-program. */
-var ORAL_STATE=WebStore.getPref('interviewPractice',{})
+// Use the pre-3.7 snapshot as a fallback. Independent keys prevent concurrent
+// writes to different chapters or grades from replacing one another.
+var ORAL_STATE=WebStore.getPref('interviewPractice',{})||{}
+ORAL_STATE.sessions=ORAL_STATE.sessions||{}
+ORAL_STATE.records=ORAL_STATE.records||{}
+var lastOralCourse=wx.getStorageSync('oral_course')
+if(typeof lastOralCourse==='string')ORAL_STATE.course=lastOralCourse
+function oralReadRound(key){
+  return wx.getStorageSync('oral_round_'+key)||ORAL_STATE.sessions[key]
+}
+function oralReadGrade(id){
+  var saved=wx.getStorageSync('oral_grade_'+id)
+  if(saved)ORAL_STATE.records[id]=saved
+}
+CppLearning.COURSES.forEach(function(c){
+  var key=c.key||'all',round=oralReadRound(key)
+  if(round)ORAL_STATE.sessions[key]=round
+})
+CppInterviewCards.forEach(function(q){oralReadGrade(q.id)})
+window.addEventListener('storage',function(event){
+  var prefix='web_oral_grade_'
+  if(event.key&&event.key.indexOf(prefix)===0)oralReadGrade(event.key.slice(prefix.length))
+})
 var oralPending={}
 function loadOralChapter(course){
   if(!oralPending[course])oralPending[course]=new Promise(function(resolve,reject){
     var script=document.createElement('script')
-    script.src='data/interview/'+course+'.js?v=3.6.0'
+    script.src='data/interview/'+course+'.js?v=3.7.0'
     script.onload=function(){
       script.remove()
       try{
@@ -24,24 +46,48 @@ function loadOralRound(){
   })
   return missing.length?Promise.all(missing.map(loadOralChapter)):null
 }
-function oralSave(){WebStore.setPref('interviewPractice',ORAL_STATE)}
+function oralSave(){
+  var key=ORAL_STATE.course||'all'
+  wx.setStorageSync('oral_round_'+key,ORAL_STATE.sessions[key])
+}
+// Discard events from an older view when another tab updated this same round.
+function oralSync(){
+  var key=ORAL_STATE.course||'all',latest=oralReadRound(key)
+  if(JSON.stringify(ORAL_STATE.sessions[key])===JSON.stringify(latest))return true
+  ORAL_STATE.sessions[key]=latest
+  CppInterview.open(CppInterviewCards,ORAL_STATE,ORAL_STATE.course,Date.now())
+  render()
+  flash('此章节已在其他页面更新，已载入最新进度')
+  return false
+}
 function openInterview(course,restart){
-  CppInterview.open(CppInterviewCards,ORAL_STATE,course===undefined?ORAL_STATE.course:course,Date.now(),restart)
-  oralSave();state.page='interview';render()
+  if(restart&&!oralSync())return
+  if(course===undefined)course=ORAL_STATE.course
+  var key=course||'all',saved=oralReadRound(key)
+  if(saved)ORAL_STATE.sessions[key]=saved
+  CppInterview.open(CppInterviewCards,ORAL_STATE,course,Date.now(),restart)
+  wx.setStorageSync('oral_course',ORAL_STATE.course)
+  if(saved!==ORAL_STATE.sessions[ORAL_STATE.course||'all'])oralSave()
+  state.page='interview';render()
 }
 function oralChoose(course){openInterview(course)}
-function oralDraft(id,value){CppInterview.draft(CppInterviewCards,ORAL_STATE,id,value);oralSave()}
+function oralDraft(id,value){if(oralSync()&&CppInterview.draft(CppInterviewCards,ORAL_STATE,id,value))oralSave()}
 function oralReveal(id){
-  if(!CppInterview.reveal(CppInterviewCards,ORAL_STATE,id))return
+  if(!oralSync()||!CppInterview.reveal(CppInterviewCards,ORAL_STATE,id))return
   oralSave();render()
   var answer=document.getElementById('oral-answer')
   if(answer&&answer.scrollIntoView)answer.scrollIntoView({block:'start'})
 }
 function oralRetry(){
-  if(CppInterview.retryWeak(CppInterviewCards,ORAL_STATE)){oralSave();render()}
+  if(oralSync()&&CppInterview.retryWeak(CppInterviewCards,ORAL_STATE)){oralSave();render()}
 }
 function oralRate(id,grade){
-  if(CppInterview.rate(CppInterviewCards,ORAL_STATE,id,grade,Date.now())){oralSave();render()}
+  if(!oralSync())return
+  oralReadGrade(id)
+  if(CppInterview.rate(CppInterviewCards,ORAL_STATE,id,grade,Date.now())){
+    wx.setStorageSync('oral_grade_'+id,ORAL_STATE.records[id])
+    oralSave();render()
+  }
 }
 function oralRecap(v){
   var h='<div class="oral-finish"><div class="oral-title serif">本轮复盘</div>'

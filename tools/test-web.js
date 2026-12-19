@@ -84,6 +84,48 @@ retry.oralRate('oral03',2)
 assert.ok(!retry.vInterview().includes('只重练薄弱题'))
 assert.strictEqual(retry.WebStore.getStats().answered,choiceCount)
 console.log('PASS web review: hidden follow-ups, retry after refresh, safe previous answer comparison')
+// Inactive tabs must not restore a previous copy of another chapter or round.
+const savedMemory=memory
+memory={}
+memory.web_cpp_quiz_progress_v1=JSON.stringify({list:['i01','i174'],idx:1,mode:'seq',answers:{
+  i01:{answered:true,right:true,picked:[1]},i174:{answered:true,right:false,picked:[0]}
+}})
+const upgraded=boot('#session')
+assert.strictEqual(upgraded.cur.answers.i01.picked[0],2)
+assert.strictEqual(upgraded.cur.answers.i174.right,true)
+assert.strictEqual(boot('#session').cur.answers.i01.picked[0],2,'migration must run once')
+memory={}
+memory.web_cpp_quiz_pref_v1=JSON.stringify({interviewPractice:{course:'arrays',
+  sessions:{arrays:{ids:['oral03'],idx:0,drafts:{oral03:'旧版草稿'},revealed:{},grades:{},previous:{}}},
+  records:{oral04:{attempts:1,grade:2,dueAt:Date.now()+86400000}}}})
+const legacyTab=boot('#interview')
+assert.strictEqual(legacyTab.ORAL_STATE.sessions.arrays.drafts.oral03,'旧版草稿')
+legacyTab.oralDraft('oral03','新草稿')
+assert.strictEqual(boot('#interview').ORAL_STATE.sessions.arrays.drafts.oral03,'新草稿')
+assert.strictEqual(boot('#interview').ORAL_STATE.records.oral04.grade,2)
+memory={}
+const tabA=boot('#interview/arrays'),tabB=boot('#interview/exceptions')
+tabA.oralDraft('oral03','数组草稿')
+tabB.oralDraft('oral19','异常草稿')
+assert.strictEqual(boot('#interview/arrays').ORAL_STATE.sessions.arrays.drafts.oral03,'数组草稿')
+const stale=boot('#interview/arrays')
+tabA.oralReveal('oral03');tabA.oralRate('oral03',1)
+tabB.oralReveal('oral19');tabB.oralRate('oral19',2)
+stale.oralDraft('oral03','过时输入')
+const merged=boot('#interview/arrays').ORAL_STATE
+assert.ok(memory.web_oral_round_arrays&&memory.web_oral_round_exceptions)
+assert.ok(memory.web_oral_grade_oral03&&memory.web_oral_grade_oral19)
+assert.strictEqual(merged.sessions.arrays.idx,1)
+assert.strictEqual(merged.sessions.arrays.drafts.oral03,'数组草稿')
+assert.strictEqual(merged.sessions.exceptions.drafts.oral19,'异常草稿')
+assert.strictEqual(merged.records.oral03.grade,1)
+assert.strictEqual(merged.records.oral19.grade,2)
+const editor=boot('#interview/arrays')
+tabA.oralDraft('oral04','先写入的代码')
+editor.oralDraft('oral04','旧页面的内容')
+assert.strictEqual(boot('#interview/arrays').ORAL_STATE.sessions.arrays.drafts.oral04,'先写入的代码')
+memory=savedMemory
+console.log('PASS multi-tab interview drafts, ratings and stale chapter conflict')
 var shared=boot('#chapter/exceptions')
 assert.strictEqual(shared.state.page,'learn')
 assert.strictEqual(shared.LEARN_FILTER.course,'exceptions')

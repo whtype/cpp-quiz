@@ -13,12 +13,13 @@ var OralBank=(function(){
     var chapter=cards.filter(function(c){return c.course===course&&c.group!=null})
     if(chapter.length!==count)throw Error('面试题索引不符')
     var entries=chapter.map(function(c){
-      var t=topics[c.group],pair=t[5][c.row],follow=t[6]
+      var t=topics[c.group],pair=t[5][c.row],extension=t[6][pair[4]]
+      if(!pair[2]||!pair[3]||!extension)throw Error('缺少面试追问')
       return {
         unit:t[0],title:t[1],minutes:2,prompt:pair[0],sample:pair[1],
         points:[t[3]+'。'],pitfalls:[t[4]+'。'],
-        followUp:follow[0][0],followUpAnswer:follow[0][1],
-        deepQuestion:follow[1][0],deepAnswer:follow[1][1],
+        followUp:pair[2],followUpAnswer:pair[3],
+        deepQuestion:extension[0],deepAnswer:extension[1],
         reference:{title:'cppreference · '+t[1],url:'https://en.cppreference.com/w/cpp/'+t[2]+'.html'}
       }
     })

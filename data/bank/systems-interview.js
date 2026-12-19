@@ -12,8 +12,8 @@ var SYSTEMS_INTERVIEW = [
   {
     id: 'si002', cat: 'interview', type: 'single', level: 1,
     q: '工作线程循环读取停止标志，主线程把标志设为 true。有人建议把普通 bool 改成 volatile bool。以下评审意见哪项正确？',
-    options: ['volatile 自动建立线程间的发布订阅关系', 'volatile 不提供线程同步，应使用原子变量或互斥量', 'volatile 会让每次访问都获得互斥锁', '只要每次循环 sleep 一下，就不需要同步'],
-    ans: [1], exp: 'volatile 主要约束特定访问的优化，不保证跨线程原子性或内存顺序。sleep 也不建立标志访问的同步关系；跨线程停止通信应采用合适的原子或锁。',
+    options: ["改用原子标志，或读写都持有同一把锁", "只要 bool 的地址对齐就允许无同步读写", "把读端也改为 volatile 就能同步两个线程", "只需让主线程在写入之前持有互斥锁"],
+    ans: [0], exp: 'volatile 主要约束特定访问的优化，不保证跨线程原子性或内存顺序。sleep 也不建立标志访问的同步关系；跨线程停止通信应采用合适的原子或锁。',
     tags: ['concurrency', 'memory-model'], followUp: '仅用于取消的原子标志能否 relaxed？若不承载其他数据的发布，通常可以；发布数据时需另行建立同步。',
     reference: { title: 'cppreference：cv qualifiers', url: 'https://en.cppreference.com/w/cpp/language/cv.html' }, source: '原创练习'
   },
@@ -46,8 +46,8 @@ var SYSTEMS_INTERVIEW = [
   {
     id: 'si006', cat: 'interview', type: 'single', level: 2,
     q: '线程池关闭时要求把已入队任务全部做完，再让所有消费者退出。队列 q 和 stop 都受同一把锁保护，正确的消费者策略是什么？',
-    options: ['只等 !q.empty()，关闭时设置 stop 即可', '等待 stop || !q.empty()；仅当 stop && q.empty() 时退出，关闭方设置 stop 后 notify_all', '一看到 stop 就退出，剩余任务自然会执行', '关闭方只 notify_one，其他消费者一定会自动醒来'],
-    ans: [1], exp: '关闭状态必须进入等待谓词，保证空队列中的消费者也能结束；退出条件同时要求队列已空，才能排空任务。关闭过程还应禁止新的任务继续入队。只通知一个等待线程无法保证所有线程退出。',
+    options: ["等到停止或有任务，收到停止信号立即清空队列并退出", "只等队列非空，处理完任务后再等待下一条任务", "等到停止或有任务，仅在已停止且队列空时退出", "只检查停止标志，关闭时唤醒一个线程并等所有线程退出"],
+    ans: [2], exp: '关闭状态必须进入等待谓词，保证空队列中的消费者也能结束；退出条件同时要求队列已空，才能排空任务。关闭过程还应禁止新的任务继续入队。只通知一个等待线程无法保证所有线程退出。',
     tags: ['concurrency', 'thread-pool'], followUp: '如果任务持续产生新任务怎么办？定义关闭后的提交策略，例如拒绝提交并返回错误，避免排空永远无法完成。',
     reference: { title: 'cppreference：condition_variable::notify_all', url: 'https://en.cppreference.com/w/cpp/thread/condition_variable/notify_all.html' }, source: '原创练习'
   },
@@ -71,7 +71,7 @@ var SYSTEMS_INTERVIEW = [
   {
     id: 'si009', cat: 'interview', type: 'single', level: 2,
     q: '线程 t 独占写入 result，主线程在 t.join() 成功返回之后才读取 result；没有其他线程访问它。result 必须是 atomic 吗？',
-    options: ['必须把 result 声明为 volatile，join 才有效', '必须，否则两个线程只要碰过同一个变量就有数据竞争', '不必，因为 join 会把 result 复制到主线程栈上', '不必；线程完成与 join 返回建立同步，前提是确实没有其他冲突访问'],
+    options: ["必须，除非主线程还在读取前执行一次显式内存栅栏", "不必，但必须先把 result 的声明改为 volatile", "必须，join 只回收线程资源，不建立内存同步", "不必，线程完成与成功的 join 返回建立同步"],
     ans: [3], exp: '数据竞争取决于冲突访问是否被同步排序，而不是变量是否曾被两个线程使用。join 提供完成同步，不依赖复制变量或 volatile；若主线程在 join 前就读取，则需重新检查安全性。',
     tags: ['concurrency', 'thread-lifetime'], followUp: 'detach 能替代 join 来读取结果吗？不能；detach 只解除线程对象关联，结果就绪与对象存活仍需其他机制保证。',
     reference: { title: 'cppreference：thread::join', url: 'https://en.cppreference.com/w/cpp/thread/thread/join.html' }, source: '原创练习'
@@ -79,7 +79,7 @@ var SYSTEMS_INTERVIEW = [
   {
     id: 'si010', cat: 'interview', type: 'single', level: 3,
     q: '读线程 acquire-load 一个 atomic<Node*> 后访问节点；写线程 exchange 成新节点，随即 delete 旧节点。仅依靠原子指针和 release/acquire 能保证安全吗？',
-    options: ['能，因为 exchange 会等待所有读线程离开旧节点', '不能；原子指针解决指针访问，不保证旧节点已无人使用，需要安全回收机制', '能，只要 Node 中没有虚函数', '将 load 改成 seq_cst 就能延长旧节点生命期'],
+    options: ["可以，exchange 返回时所有读者都已放弃旧地址", "不能，读者仍可能持有旧指针，需等相关读者退出后回收", "不能，但改为顺序一致性就能立即安全删除旧节点", "可以，使用 acquire 读取会自动延长目标生存期"],
     ans: [1], exp: '读者可能已拿到旧地址但还未完成访问，写者删除后会造成 use-after-free。内存序不能替代生命期管理，应考虑带锁访问、适用的共享所有权、hazard pointer 或 epoch 回收等方案。',
     tags: ['concurrency', 'memory-reclamation'], followUp: 'shared_ptr 方案要注意什么？共享指针变量自身也要安全发布；C++20 atomic<shared_ptr<T>> 可管理原子访问，但不保证实现无锁。',
     reference: { title: 'cppreference：atomic<shared_ptr>', url: 'https://en.cppreference.com/w/cpp/memory/shared_ptr/atomic2.html' }, source: '原创练习'
@@ -87,7 +87,7 @@ var SYSTEMS_INTERVIEW = [
   {
     id: 'si011', cat: 'interview', type: 'single', level: 2,
     q: '转账操作要同时锁住两个账户。A→B 与 B→A 并发时偶发卡死，且各线程已持有一把锁并等待另一把。哪项修复最直接？',
-    options: ['把 mutex 改成 volatile mutex', '每次拿到第一把锁后 sleep，让调度更公平', '统一账户锁的获取顺序，或对不同的两把锁使用 std::scoped_lock', '将两个线程的优先级设为相同'],
+    options: ["对两个账户分别使用 lock_guard 并保持原有获取顺序", "将锁换成递归互斥量，仍然先获取转出账户的锁", "对不同账户统一锁顺序，或一次用 scoped_lock 加锁", "在获取第一把锁后主动让出时间片，再获取下一把锁"],
     ans: [2], exp: '两个方向反序获取锁可能形成循环等待。统一顺序或联合获取不同互斥量可消除这个获取模式下的死锁；sleep 和优先级都没有破坏循环等待条件。若两个账户相同，还需先处理自转账，不能重复传入同一普通 mutex。',
     tags: ['concurrency', 'deadlock'], followUp: '持锁调用未知回调有何风险？回调可能重入、获取其他锁或阻塞，从而引入隐藏的锁顺序与等待关系。',
     reference: { title: 'cppreference：scoped_lock', url: 'https://en.cppreference.com/w/cpp/thread/scoped_lock.html' }, source: '原创练习'
@@ -112,8 +112,8 @@ var SYSTEMS_INTERVIEW = [
   {
     id: 'si014', cat: 'interview', type: 'single', level: 3,
     q: '余额和冻结金额分别是 seq_cst 的 atomic<int>。一次操作先改余额、后改冻结金额，读者分别 load 两者。为什么仍可能读到业务上不一致的组合？',
-    options: ['seq_cst 原子变量可能撕裂读取', '顺序一致提供原子操作间的全序，但不把两个对象的多次操作变成事务', 'atomic 只在单线程程序中有效', '把读者的 load 都换为 acquire 就能保证整个快照一致'],
-    ans: [1], exp: '读者可能在两个更新之间读取，即使所有单次原子操作都遵守全序，也会得到中间状态。跨字段不变量需要锁、合并状态的单一原子更新或经过严谨设计的快照协议；降低内存序并不能修复原子性边界。',
+    options: ["顺序一致性只对同一线程内同一个地址的读写生效", "只要读者按照写入次序读取，就能获得同一版本的余额", "顺序一致性会把两次写合为一次，问题只能来自读取顺序", "两次读之间可能穿插更新，单次原子操作不构成事务"],
+    ans: [3], exp: '读者可能在两个更新之间读取，即使所有单次原子操作都遵守全序，也会得到中间状态。跨字段不变量需要锁、合并状态的单一原子更新或经过严谨设计的快照协议；降低内存序并不能修复原子性边界。',
     tags: ['concurrency', 'memory-model'], followUp: '用一个版本号做 seqlock 就一定安全？不一定；若直接并发访问普通 C++ 字段，仍可能违反数据竞争规则，不能照搬底层平台惯例。',
     reference: { title: 'cppreference：memory_order', url: 'https://en.cppreference.com/w/cpp/atomic/memory_order.html' }, source: '原创练习'
   },
@@ -146,7 +146,7 @@ var SYSTEMS_INTERVIEW = [
   {
     id: 'si018', cat: 'interview', type: 'single', level: 1,
     q: '线程池使用 thread_local std::string 保存请求编号。同一工作线程依次处理不同请求，哪项风险判断正确？',
-    options: ['thread_local 会在每次任务开始时自动清空', 'thread_local 自动随协程迁移到另一个工作线程', 'thread_local 是所有线程共享的唯一字符串', '变量按线程存储，会跨任务保留；每个请求应明确设置并清理上下文'],
+    options: ["每次执行线程池任务时都会重新构造该局部对象", "变量与提交任务的线程绑定，工作线程无法读取它", "变量由线程池中的所有工作线程共享，必须统一加锁", "线程复用会保留上次请求的值，应按任务重置"],
     ans: [3], exp: 'thread_local 的生命周期与线程关联，不是与请求、任务或协程关联。线程池复用线程时可能残留前一请求的信息；跨线程调度也不能依赖它自动携带逻辑请求上下文。',
     tags: ['concurrency', 'thread-local'], followUp: '如何避免异常路径忘记清理？用作用域守卫恢复原上下文，或者把请求上下文显式传递给任务。',
     reference: { title: 'cppreference：Storage duration', url: 'https://en.cppreference.com/w/cpp/language/storage_duration.html' }, source: '原创练习'
@@ -154,7 +154,7 @@ var SYSTEMS_INTERVIEW = [
   {
     id: 'si019', cat: 'interview', type: 'single', level: 2,
     q: '开发者使用 std::async(work)，不指定启动策略，并期待任务必定立即在新线程运行。哪项结论正确？',
-    options: ['默认策略只允许 async，必定创建新线程', '默认策略等同 detach，不需要保存 future', '实现可以选择延迟执行；如需异步策略，应明确传入 std::launch::async 并处理启动失败', '只要不调用 get，任务也一定已开始执行'],
+    options: ["默认会立即创建新线程，只有抛出异常才改为延迟执行", "调用 wait_for 就能强制延迟任务在后台工作线程执行", "默认可能延迟执行，需要时显式选择 launch::async", "只要保存了 future，任务就一定会在另一个线程启动"],
     ans: [2], exp: '默认策略允许 async 或 deferred，不能假定立刻产生并行执行。延迟任务通常在首次非定时等待它的线程中执行；显式 async 表达异步需求，但资源不足仍可能导致启动异常。',
     tags: ['concurrency', 'async'], followUp: '为什么反复丢弃 async 返回的临时 future 可能看起来串行？最后一个关联异步共享状态的 future 析构在相应条件下会等待任务完成。',
     reference: { title: 'cppreference：async', url: 'https://en.cppreference.com/w/cpp/thread/async.html' }, source: '原创练习'
@@ -162,7 +162,7 @@ var SYSTEMS_INTERVIEW = [
   {
     id: 'si020', cat: 'interview', type: 'single', level: 3,
     q: '无锁栈线程 T1 读到头指针 A 和 next=B 后暂停；T2 弹出 A、弹出 B，再把仍存活的 A 压回，A 的 next 已变成 C。T1 仅比较头指针仍为 A 并 CAS 成 B，问题是什么？',
-    options: ['CAS 会自动检测 A 在中间被移除过，因此一定失败', '只要没有 delete 节点，该算法必定安全', '将所有原子操作设为 seq_cst 就会禁止这种交错', '发生 ABA；指针值恢复不能证明链表状态未变化，旧 next 可能已失效'],
+    options: ["换成顺序一致的 CAS 就可以识别头指针曾经发生过变化", "只要 A 没有被释放，旧后继 B 就一定仍然位于栈中", "这是伪失败，换用 compare_exchange_strong 就能避免", "出现 ABA，头指针的值恢复后，先前读取的后继未必仍然有效"],
     ans: [3], exp: '比较的地址从 A 变为其他值再回到 A，CAS 仅比较当前值，无法发现历史变化。即使节点内存尚未释放，栈结构也可能被错误恢复；更强内存序不提供版本检测。需结合算法选择标签版本、所有权及安全回收策略。',
     tags: ['concurrency', 'lock-free'], followUp: '带版本号的指针就彻底解决了吗？还要分析版本回绕、原子宽度支持及节点生命周期；ABA 检测和内存回收是相关但不同的问题。',
     reference: { title: 'cppreference：atomic::compare_exchange', url: 'https://en.cppreference.com/w/cpp/atomic/atomic/compare_exchange.html' }, source: '原创练习'
@@ -170,7 +170,7 @@ var SYSTEMS_INTERVIEW = [
   {
     id: 'si021', cat: 'interview', type: 'single', level: 1,
     q: 'Linux 服务对一个常规文件调用 read(fd, buf, 4096)，返回 1000。当前最稳妥的处理是什么？',
-    options: ['消费已读的 1000 字节；若协议或任务还需要数据，再继续读并检查后续返回值', '返回值不足 4096 就代表调用失败，应丢弃 buf', '只有读满 4096 才能访问 buf 中任何数据', 'read 已经为 buf 自动补上字符串结束符'],
+    options: ["先处理 1000 字节，仍需数据时继续读取", "读取已成功，应该按请求的 4096 字节处理缓冲区", "短读说明文件已结束，后续无需检查返回值", "本次读取失败，丢弃缓冲区并从相同位置重试"],
     ans: [0], exp: '正返回值是实际读入字节数，短读不是错误，也不承诺补零或补字符串终止符。读到 EOF 时返回 0，错误返回 -1；应用应按实际长度处理，不能读取缓冲区中未被本次填充的部分。',
     tags: ['linux', 'io'], followUp: 'read 返回 -1 且 errno 为 EINTR 怎么办？在本次未返回数据的情况下，通常按业务取消与重试策略重新调用。',
     reference: { title: 'Linux man-pages：read(2)', url: 'https://man7.org/linux/man-pages/man2/read.2.html' }, source: '原创练习'
@@ -178,8 +178,8 @@ var SYSTEMS_INTERVIEW = [
   {
     id: 'si022', cat: 'interview', type: 'single', level: 2,
     q: '程序打开文件得到 fd1，再调用 fd2=dup(fd1)。随后通过 fd1 读取 10 字节，再用 fd2 读取。关于文件偏移，哪项正确？',
-    options: ['fd2 有独立偏移，始终从文件起点读取', '两个描述符引用同一 open file description，因此共享当前文件偏移', 'dup 会把整个文件复制到一个临时文件', '只有两个描述符整数相同才会共享偏移'],
-    ans: [1], exp: 'dup 创建新的文件描述符，指向同一打开文件描述，因此共享偏移和文件状态标志。描述符自身的标志如 FD_CLOEXEC 与共享的文件状态标志不是同一层次，不能混为一谈。',
+    options: ["复制描述符时复制偏移，随后二者独立前进", "二者偏移独立，但关闭 fd1 时会合并到 fd2", "共享偏移，fd2 从更新后的位置读", "两个描述符仅共享文件内容，每次读取都从头开始"],
+    ans: [2], exp: 'dup 创建新的文件描述符，指向同一打开文件描述，因此共享偏移和文件状态标志。描述符自身的标志如 FD_CLOEXEC 与共享的文件状态标志不是同一层次，不能混为一谈。',
     tags: ['linux', 'file-descriptor'], followUp: '需要按指定位置读取且不改共享偏移怎么办？普通文件可使用 pread；若需要独立偏移，也可分别 open。',
     reference: { title: 'Linux man-pages：dup(2)', url: 'https://man7.org/linux/man-pages/man2/dup.2.html' }, source: '原创练习'
   },
@@ -203,7 +203,7 @@ var SYSTEMS_INTERVIEW = [
   {
     id: 'si025', cat: 'interview', type: 'single', level: 2,
     q: '线上进程 CPU 很低却一直不响应请求。你已获准短时间附加调试器，哪组证据最有助于判断是否在锁等待或阻塞 I/O？',
-    options: ['查看所有线程的调用栈，结合系统调用跟踪和线程状态定位等待位置', '只看主线程第一帧，就能排除死锁', 'CPU 低证明程序没有性能问题', '先把所有互斥量换成自旋锁，再观察请求'],
+    options: ["查看所有线程的调用栈和等待状态，结合系统调用跟踪定位阻塞点", "只查看主线程当前一帧，再根据进程 CPU 利用率推断", "统计各入口请求次数，仅按次数最多的接口定位阻塞点", "收集堆分配量和常驻内存曲线，用增长趋势区分等待类型"],
     ans: [0], exp: '低 CPU 可能是等待锁、网络、磁盘或其他条件，不能直接定位。所有线程栈可揭示等待关系，系统调用和状态可补充阻塞证据；直接替换锁可能把等待变为高 CPU，并掩盖根因。',
     tags: ['linux', 'debugging'], followUp: 'GDB 如何批量看线程栈？使用 info threads 和 thread apply all bt，并注意附加调试可能短暂停止目标进程。',
     reference: { title: 'GDB manual：Threads', url: 'https://sourceware.org/gdb/current/onlinedocs/gdb.html/Threads.html' }, source: '原创练习'
@@ -211,15 +211,15 @@ var SYSTEMS_INTERVIEW = [
   {
     id: 'si026', cat: 'interview', type: 'single', level: 2,
     q: '程序某次调用成功后检查 errno，发现它仍等于上一次失败留下的 EAGAIN，于是报告错误。问题在哪里？',
-    options: ['errno 永远是进程里所有线程共享的一份普通变量', '应先根据接口返回值判断失败，再按接口约定读取 errno；成功通常不承诺清零 errno', '每次函数成功都会把 errno 变成 0，因此一定是内存破坏', '只要 errno 非零，当前最近一次调用必定失败'],
-    ans: [1], exp: 'errno 只有在相关接口通过约定的返回方式表示错误时才有对应意义；成功调用可能保留旧值。某些接口存在特殊判定规则，应查看其文档；errno 也不是用于判断任意 C++ 函数成功与否的通用状态。',
+    options: ["其他线程修改了同一个全局 errno，读取时应统一加锁", "成功调用应清零 errno，非零说明本次结果不可用", "先按返回值判断失败，再按约定读取 errno", "每次调用返回后都以 errno 非零作为失败的充分条件"],
+    ans: [2], exp: 'errno 只有在相关接口通过约定的返回方式表示错误时才有对应意义；成功调用可能保留旧值。某些接口存在特殊判定规则，应查看其文档；errno 也不是用于判断任意 C++ 函数成功与否的通用状态。',
     tags: ['linux', 'error-handling'], followUp: '打印日志前为何常保存 errno？后续库调用可能改变它，应在失败点保存错误号，再进行格式化和输出。',
     reference: { title: 'Linux man-pages：errno(3)', url: 'https://man7.org/linux/man-pages/man3/errno.3.html' }, source: '原创练习'
   },
   {
     id: 'si027', cat: 'interview', type: 'single', level: 3,
     q: 'SIGTERM 处理器直接使用 std::cout 输出并对 std::mutex 加锁，线上偶发挂死。合理的改造方向是什么？',
-    options: ['将锁改为 recursive_mutex 就能保证信号安全', '屏蔽编译器优化后，所有库函数都可用于信号处理器', '处理器只做符合异步信号安全约束的最小操作，再让正常执行路径完成日志和清理', '只要信号只发送一次，处理器调用什么都安全'],
+    options: ["改用 printf 并用独立的锁保护信号处理器中的输出", "在处理器中提交线程池任务，再等待任务完成后返回", "处理器只安全地发出通知，普通代码负责清理", "把互斥量替换为递归锁后继续在处理器内输出日志"],
     ans: [2], exp: '信号可能打断正持有内部锁的代码，处理器再次进入不安全的库或锁操作可能死锁。应遵守 async-signal-safe 约束，例如采用经正确设计的非阻塞 self-pipe 通知，或在 Linux 使用专门线程与信号接收机制处理。',
     tags: ['linux', 'signals'], followUp: '在处理器里 write 就一定不会卡住吗？write 是异步信号安全接口，但阻塞 fd 仍可能阻塞；通知管道通常需非阻塞并处理缓冲区已满。',
     reference: { title: 'Linux man-pages：signal-safety(7)', url: 'https://man7.org/linux/man-pages/man7/signal-safety.7.html' }, source: '原创练习'
@@ -227,7 +227,7 @@ var SYSTEMS_INTERVIEW = [
   {
     id: 'si028', cat: 'interview', type: 'single', level: 2,
     q: '更新配置文件要求崩溃恢复后尽量满足持久化承诺：先写同目录临时文件，再 rename 覆盖目标。仅 write 成功和 rename 成功能证明断电后新配置仍在吗？',
-    options: ['能，write 返回就等于硬盘介质已写入', '能，rename 自动为文件内容与父目录执行 fsync', '只需 fflush，内核缓存便一定持久化了', '不能；需结合文件 fsync、rename 后父目录 fsync、错误处理及文件系统语义设计'],
+    options: ["可以，同目录的原子替换也保证新文件已经持久化", "可以，只要临时文件和旧文件的大小完全相同即可", "不能，但 rename 后仅关闭临时文件描述符即可保证持久化", "不能，还需考虑文件和父目录同步及文件系统语义"],
     ans: [3], exp: 'write 成功通常只是数据被内核接受；rename 的名称切换原子性不等同断电持久性。常见方案先同步临时文件，再 rename，再同步目录，并检查每步错误；具体保障还依赖文件系统和存储设备。',
     tags: ['linux', 'durability'], followUp: '为什么文件 fsync 后还考虑目录 fsync？文件内容与目录项更新是不同的持久化对象，替换后的名字关联也需要被保存。',
     reference: { title: 'Linux man-pages：fsync(2)', url: 'https://man7.org/linux/man-pages/man2/fsync.2.html' }, source: '原创练习'
@@ -235,7 +235,7 @@ var SYSTEMS_INTERVIEW = [
   {
     id: 'si029', cat: 'interview', type: 'single', level: 1,
     q: '准备分析生产环境 core 文件，但开发机上只有重新编译过的另一份可执行文件。怎样才能得到更可信的崩溃栈？',
-    options: ['保留并使用崩溃版本对应的可执行文件、共享库及匹配调试符号', '任意同名二进制都可以，函数名相同就足够', '只要源码目录相同，机器码差异不影响回溯', '先删除 core 中的线程信息，回溯就更准确'],
+    options: ["按构建标识匹配崩溃时的可执行文件、共享库和调试符号", "只要函数签名没变就可以使用新版程序的符号", "使用相同版本编译器重新构建主程序即可忽略共享库差异", "用相同源码重新编译无优化版本来解析所有地址"],
     ans: [0], exp: '栈地址解释依赖崩溃时实际加载的机器码与符号信息，不匹配的二进制可能导致错误的函数和行号。应建立构建产物与符号的版本关联，同时保存运行依赖信息。',
     tags: ['linux', 'debugging'], followUp: '没有调试符号还能看什么？仍可查看寄存器、部分符号、反汇编与映射，但源码行号和局部变量信息通常受限。',
     reference: { title: 'GDB manual：Files', url: 'https://sourceware.org/gdb/current/onlinedocs/gdb.html/Files.html' }, source: '原创练习'
@@ -260,7 +260,7 @@ var SYSTEMS_INTERVIEW = [
   {
     id: 'si032', cat: 'interview', type: 'single', level: 2,
     q: '非阻塞 TCP socket 上 send(buf, 10000) 返回 3000。服务端还要发送剩余数据，正确策略是什么？',
-    options: ['重新发送 buf 的全部 10000 字节，TCP 会自动去除应用层重复', '把本次请求当成发送失败，立即关闭所有连接', '既然返回正值，其余 7000 字节已经在内核排队', '推进发送偏移 3000，保留余下字节，遇 EAGAIN 时等待后续可写机会'],
+    options: ["可写事件到达后从头重发全部 10000 字节以保持消息完整", "短写意味着连接已关闭，直接释放未发送的 7000 字节", "返回正数表明整条消息已被缓存，剩余部分由内核自动补发", "从偏移 3000 继续，遇 EAGAIN 保留余量等待可写"],
     ans: [3], exp: '返回值只表示本次接受的字节数，应用负责剩余部分；重发整个缓冲区会造成应用层重复。可写仅意味着能尝试发送，不保证一次写完；应维护每个连接的发送队列、偏移和上限。',
     tags: ['network', 'nonblocking-io'], followUp: '什么时候关注 EPOLLOUT？通常在存在尚未发完的数据且需等待可写时关注，发送队列清空后撤销不必要的关注。',
     reference: { title: 'Linux man-pages：send(2)', url: 'https://man7.org/linux/man-pages/man2/send.2.html' }, source: '原创练习'
@@ -268,7 +268,7 @@ var SYSTEMS_INTERVIEW = [
   {
     id: 'si033', cat: 'interview', type: 'single', level: 2,
     q: 'Linux 中监听 socket 已设 O_NONBLOCK，accept 返回的新连接直接交给事件循环。哪项初始化意见正确？',
-    options: ['不能假设新 socket 继承 O_NONBLOCK；可用 accept4 的 SOCK_NONBLOCK 显式设置', '监听 socket 非阻塞，则所有 accept 返回的 socket 都由 Linux 保证非阻塞', '只有连接收到第一个数据包后才能设置非阻塞', '新 socket 必须使用阻塞模式才能注册 epoll'],
+    options: ["用 accept4 显式请求非阻塞，或对新套接字另行设置", "注册到 epoll 后，所有读写调用都会自动切换到非阻塞", "监听套接字已非阻塞，accept 的返回值会自动继承该标志", "只要监听时设置边缘触发，就不必检查已连接套接字的状态"],
     ans: [0], exp: 'Linux 的 accept 返回 socket 不继承监听 socket 的 O_NONBLOCK 等文件状态标志；应显式设置，支持时可用 accept4 原子完成。漏设可能让事件循环中的 recv 阻塞，拖住其他连接。',
     tags: ['network', 'linux'], followUp: 'accept4 还常带哪个标志？SOCK_CLOEXEC，用于避免 socket 被后续 exec 的程序意外继承。',
     reference: { title: 'Linux man-pages：accept(2)', url: 'https://man7.org/linux/man-pages/man2/accept.2.html' }, source: '原创练习'
@@ -276,15 +276,15 @@ var SYSTEMS_INTERVIEW = [
   {
     id: 'si034', cat: 'interview', type: 'single', level: 3,
     q: '使用非阻塞 socket 的 epoll ET 服务为公平性限制单次读取最多 64 KiB。某连接达到预算时，内核接收缓冲区可能还有数据。正确的调度方案是什么？',
-    options: ['直接回到 epoll_wait，剩余数据必定再次触发边沿通知', '将尚未排空的连接放入用户态就绪队列继续轮转，最终读到 EAGAIN；不能只等新边沿', '达到预算后切换阻塞模式，一直等待新数据', '每次只读一个字节，可以增加边沿事件数量'],
-    ans: [1], exp: 'ET 下不能依赖已有未读数据自动带来新的通知。可持续读取直到 EAGAIN，或为公平性分片执行并保留用户态就绪状态；EINTR 应按策略重试，返回 0 与不可恢复错误则分别处理关闭或失败。',
+    options: ["把 epoll_wait 的超时改成零，内核就会反复报告相同边沿", "达到预算后直接返回等待，未读数据会持续触发边沿通知", "加入待处理队列，后续轮转读取直到 EAGAIN", "每轮重新分配接收缓冲区，即可保证下一轮收到可读事件"],
+    ans: [2], exp: 'ET 下不能依赖已有未读数据自动带来新的通知。可持续读取直到 EAGAIN，或为公平性分片执行并保留用户态就绪状态；EINTR 应按策略重试，返回 0 与不可恢复错误则分别处理关闭或失败。',
     tags: ['network', 'epoll'], followUp: '为什么不要求每次回调无限读到底？高流量连接可能长期占用事件循环；预算与用户态就绪队列可在不丢失进展的前提下改善公平性。',
     reference: { title: 'Linux man-pages：epoll(7)', url: 'https://man7.org/linux/man-pages/man7/epoll.7.html' }, source: '原创练习'
   },
   {
     id: 'si035', cat: 'interview', type: 'single', level: 2,
     q: 'TCP 对端发送一条请求后调用 shutdown(SHUT_WR)，希望继续接收响应。服务端读完请求后 recv 返回 0，应怎样理解？',
-    options: ['对端已无法接收任何数据，所以服务端绝不能发送响应', '只是这次没有数据，下一次可以继续读同一方向的新请求', '对端发送方向已正常结束；服务端仍可按协议在自己的发送方向返回响应', '返回 0 与 EAGAIN 完全等价'],
+    options: ["本端暂时没有收到数据，应原地循环读取直到出现正数", "对端只结束了当前消息，下一次读取会返回后续请求", "对端已经正常关闭发送方向，本端仍可按协议回送响应数据", "双向传输均已终止，本端不能再调用任何发送接口"],
     ans: [2], exp: 'TCP 支持半关闭，接收方向读到有序结束不等于本地发送方向立即不可用。需要区分 EOF、暂时无数据和连接错误，并按应用协议决定何时关闭整个连接。',
     tags: ['network', 'tcp'], followUp: '如果 EOF 到达时仅收到半条请求？应视为不完整帧并按协议报错或清理，不能将半条数据当成完整请求。',
     reference: { title: 'Linux man-pages：shutdown(2)', url: 'https://man7.org/linux/man-pages/man2/shutdown.2.html' }, source: '原创练习'
@@ -300,7 +300,7 @@ var SYSTEMS_INTERVIEW = [
   {
     id: 'si037', cat: 'interview', type: 'single', level: 2,
     q: '服务端计算响应很快，但部分客户端读取极慢，导致每连接发送队列不断增长。最合理的治理是什么？',
-    options: ['设置发送队列上限和高低水位，减缓上游生产或按策略拒绝、超时关闭慢连接', '把所有队列改成无界队列，避免请求失败', '开启 TCP_NODELAY 后慢客户端就一定能及时消费', '持续重试 send，不让事件循环处理其他连接'],
+    options: ["设置发送队列上限与水位，触发上游限流或对慢连接做超时处理", "仅增大内核发送缓冲区，保持应用层生产速度不变", "遇到短写就立即反复重试，直到清空当前连接的所有数据", "取消用户态队列上限，等客户端恢复后再一次性写出"],
     ans: [0], exp: '慢消费者需要背压和资源上限，否则内存增长最终影响整个服务。TCP 的流量控制约束传输，但不会自动限制应用自己堆积的响应队列；无界排队和忙重试均可能放大问题。',
     tags: ['network', 'backpressure'], followUp: '暂停读取请求时还要考虑什么？协议状态、已接收的流水线请求、连接级内存预算和恢复读取的时机。',
     reference: { title: 'Linux man-pages：socket(7)', url: 'https://man7.org/linux/man-pages/man7/socket.7.html' }, source: '原创练习'
@@ -317,7 +317,7 @@ var SYSTEMS_INTERVIEW = [
   {
     id: 'si039', cat: 'interview', type: 'single', level: 2,
     q: 'C++ 服务向已断开的 TCP 连接写数据时，进程偶尔直接结束。Linux 下应重点排查什么？',
-    options: ['TCP 会在任意 send 失败时自动调用 exit', 'send 失败只能返回 EAGAIN，不可能产生信号', '把缓冲区改为静态数组即可避免断连', '可能收到默认终止进程的 SIGPIPE；可按策略用 MSG_NOSIGNAL 等方式处理，并检查 EPIPE 等错误'],
+    options: ["检查是否把对端正常关闭误判为内核发出的 SIGTERM", "检查线程是否因 send 返回负数而自动触发 C++ 异常", "检查是否未启用 TCP 保活，保活能保证写入不触发信号", "检查 SIGPIPE，按策略抑制信号并处理写入错误"],
     ans: [3], exp: '向已不能继续发送的流连接写入可能产生 SIGPIPE；默认处置可终止进程。MSG_NOSIGNAL 可针对调用抑制该信号，但不会把发送变成功，仍需处理错误、连接状态与未发送数据。',
     tags: ['network', 'linux'], followUp: '全局忽略 SIGPIPE 和 MSG_NOSIGNAL 有何区别？前者改变进程范围的信号处置，后者针对发送调用，选择时要考虑其他组件行为。',
     reference: { title: 'Linux man-pages：send(2)', url: 'https://man7.org/linux/man-pages/man2/send.2.html' }, source: '原创练习'
@@ -333,7 +333,7 @@ var SYSTEMS_INTERVIEW = [
   {
     id: 'si041', cat: 'interview', type: 'single', level: 1,
     q: '服务器上的墙上时钟可能被校时。实现“从现在起最多等待 3 秒”的超时，通常应选什么时间基准？',
-    options: ['std::chrono::steady_clock 等单调时间源，用于计算持续时间和截止点', '每次把当前日期字符串转成数字再相减', '只用 system_clock，系统校时不可能影响差值', '使用线程执行过的 CPU 时间，必定等于网络等待时间'],
+    options: ["用 steady_clock 计算截止时间", "用 system_clock 计算本地结束时刻", "用线程 CPU 时间累计等待的三秒", "用进程 CPU 时间累计等待的三秒"],
     ans: [0], exp: '持续时间应使用不会因墙上时间调整而倒退的时钟。日期时间适合记录日历时间，CPU 时间只反映执行消耗；都不能无条件替代等待所需的单调时间基准。具体平台的休眠计时语义也应按需求确认。',
     tags: ['network', 'timeout'], followUp: '为什么多次重试共用一个截止时间？避免每轮都重新获得完整的 3 秒预算，导致总等待远超接口承诺。',
     reference: { title: 'cppreference：steady_clock', url: 'https://en.cppreference.com/w/cpp/chrono/steady_clock.html' }, source: '原创练习'
@@ -341,7 +341,7 @@ var SYSTEMS_INTERVIEW = [
   {
     id: 'si042', cat: 'interview', type: 'single', level: 2,
     q: 'UDP 服务用 512 字节缓冲区接收一个 900 字节数据报。Linux 下普通接收导致截断后，下次 recv 能继续取出本次报文的剩余 388 字节吗？',
-    options: ['能，UDP 像 TCP 一样保留任意未读的字节流', '不能按流方式续读；报文超出缓冲区的部分会被丢弃，应设计大小上限并检测截断', '每个 UDP 报文最大只能有 512 字节，因此场景不可能出现', '只有开启 TCP_NODELAY 才能读出剩余部分'],
+    options: ["可以，下次读取从该报文的第 513 字节开始", "不能，超长部分已被截断丢弃，应在本次接收时检测", "不能，但下一次接收会返回该报文的实际剩余长度", "可以，改用更大的缓冲区就能接回上一报文的尾部"],
     ans: [1], exp: 'UDP 保留报文边界，接收缓冲区过小会导致单个数据报截断，而不是留下一段供后续流式读取。可用 recvmsg 的消息标志等机制识别截断，并结合协议上限合理配置缓冲区。',
     tags: ['network', 'udp'], followUp: 'UDP 收到返回长度 0 一定是连接关闭吗？不是；UDP 可携带零长度数据报，不能套用 TCP 流的 EOF 解释。',
     reference: { title: 'Linux man-pages：recv(2)', url: 'https://man7.org/linux/man-pages/man2/recv.2.html' }, source: '原创练习'
@@ -349,7 +349,7 @@ var SYSTEMS_INTERVIEW = [
   {
     id: 'si043', cat: 'interview', type: 'single', level: 3,
     q: '多个工作线程处理 epoll 返回的连接事件，某 fd 使用 EPOLLONESHOT。一个线程处理完当前数据后，连接不再收到事件，首要检查什么？',
-    options: ['ONESHOT 会在第一个事件后自动 close socket', '必须每次创建一个新的 epoll 实例才能继续', '是否在状态与线程所有权协调完成后，用 EPOLL_CTL_MOD 重新激活该 fd 的事件关注', '只要再次调用 epoll_wait，就会自动重新激活 ONESHOT'],
+    options: ["是否调用了两次 epoll_wait 来清除一次性标志", "是否在每次读完数据后重新调用 listen 监听该连接", "是否用 EPOLL_CTL_MOD 重新激活事件", "是否仅更新了用户态事件数组而没有再次创建工作线程"],
     ans: [2], exp: 'EPOLLONESHOT 在一次事件通知后禁用该描述符的后续通知，需要用 MOD 重新激活。它有助于安排同一连接的单线程处理，但不能自动解决连接关闭、对象生命周期或应用状态的并发问题。',
     tags: ['network', 'epoll'], followUp: '重新激活前要确定什么？读取和发送状态、需要关注的事件，以及连接对象是否仍有效，避免重复交接或对已关闭描述符操作。',
     reference: { title: 'Linux man-pages：epoll_ctl(2)', url: 'https://man7.org/linux/man-pages/man2/epoll_ctl.2.html' }, source: '原创练习'
@@ -365,7 +365,7 @@ var SYSTEMS_INTERVIEW = [
   {
     id: 'si045', cat: 'interview', type: 'single', level: 2,
     q: 'HTTP/1.1 客户端准备复用连接，但上一条响应体只消费了一半。若未经处理就读取下一条响应，主要问题是什么？',
-    options: ['上一响应的剩余字节可能被误当成下一响应；应按消息定界规则消费完或放弃复用并关闭', 'TCP 会根据 HTTP 请求数自动跳过旧响应体', '只要读取过状态行，剩余响应体会被操作系统自动删除', '开启 keep-alive 会自动确保每次 recv 对应一条响应'],
+    options: ["先按消息边界读完前一响应，无法确定边界时放弃复用并关闭", "只要下一条请求使用不同路径，就可以直接解析下一响应", "重新分配接收缓冲区即可使字节流重新与响应边界对齐", "发送下一条请求时，TCP 会自动丢弃上一响应的残余数据"],
     ans: [0], exp: 'HTTP/1.1 持久连接依赖准确的消息定界和连续字节流消费。上一响应剩余字节仍在连接中，不能由 TCP 或 keep-alive 自动跳过；应按 Content-Length、分块传输等合法规则读完，或关闭连接避免解析错位。',
     tags: ['network', 'http'], followUp: '所有响应都有响应体吗？没有，例如 HEAD 响应和某些状态码具有特殊消息体规则，解析器应按协议判断。',
     reference: { title: 'RFC 9112：HTTP/1.1', url: 'https://www.rfc-editor.org/rfc/rfc9112.html' }, source: '原创练习'
@@ -373,8 +373,8 @@ var SYSTEMS_INTERVIEW = [
   {
     id: 'si046', cat: 'interview', type: 'single', level: 1,
     q: 'Qt 客户端在工作线程完成网络请求后，直接调用 QWidget 修改界面，偶发崩溃。合理的交付结果方式是什么？',
-    options: ['给 QWidget 指针加 volatile 即可跨线程修改', '通过 queued signal/slot 等方式把更新投递到 GUI 线程，并保证对象仍存活', '为每个控件创建一个独立线程，提高并发度', '只要更新足够快，就不会违反线程约束'],
-    ans: [1], exp: 'Qt GUI 类有线程使用约束，后台线程应把结果投递给 GUI 线程处理。volatile 和执行速度都不能改变对象的线程亲和性；投递过程中还需考虑窗口关闭及接收对象生命周期。',
+    options: ["在工作线程给 QWidget 加锁后直接调用更新函数", "用直接连接让工作线程同步执行接收者的界面更新槽", "让主线程等待工作线程完成，再由工作线程刷新界面", "将结果排队交给仍存活的 GUI 线程对象处理"],
+    ans: [3], exp: 'Qt GUI 类有线程使用约束，后台线程应把结果投递给 GUI 线程处理。volatile 和执行速度都不能改变对象的线程亲和性；投递过程中还需考虑窗口关闭及接收对象生命周期。',
     tags: ['engineering', 'client'], followUp: '为何不要在 GUI 线程阻塞等待网络 future？会阻塞事件循环，导致界面卡住；通常通过异步完成通知更新界面。',
     reference: { title: 'Qt：Threads and QObjects', url: 'https://doc.qt.io/qt-6/threads-qobject.html' }, source: '原创练习'
   },
@@ -390,7 +390,7 @@ var SYSTEMS_INTERVIEW = [
   {
     id: 'si048', cat: 'interview', type: 'single', level: 3,
     q: '在一个要求有界执行时间的嵌入式中断处理路径里，开发者使用 std::atomic<uint64_t>，认为它一定无锁且实时。哪项评审正确？',
-    options: ['所有 atomic 类型都由 C++ 保证为单条硬件指令', '使用 relaxed 就能把任何原子类型变成无锁实现', '64 位 atomic 在任何 32 位或 64 位目标上都保证 lock-free', '应检查目标上的无锁能力和平台中断约束；即使无锁也不等于有界等待或满足实时截止时间'],
+    options: ["把内存序降为 relaxed 即可避免任何平台上的锁和重试", "只要运行时检测到无锁，就能证明每次操作都有固定上界", "只要类型是 atomic，标准就保证单条指令完成任何更新", "核实目标平台是否无锁及中断约束，再验证最坏情况下的执行时间"],
     ans: [3], exp: '原子类型保证原子语义，不普遍保证无锁实现；特定目标可能依赖库内部锁。is_always_lock_free 或 is_lock_free 可提供相关信息，但 lock-free 只是一类进展保证，不能自动推出每次调用有界、可在中断上下文使用。',
     tags: ['engineering', 'embedded', 'atomic'], followUp: '为什么 CAS 重试循环也要评估？竞争或中断交互可导致多次重试；需要结合具体平台、优先级和算法证明最坏执行时间。',
     reference: { title: 'cppreference：atomic::is_lock_free', url: 'https://en.cppreference.com/w/cpp/atomic/atomic/is_lock_free.html' }, source: '原创练习'
@@ -406,7 +406,7 @@ var SYSTEMS_INTERVIEW = [
   {
     id: 'si050', cat: 'interview', type: 'single', level: 3,
     q: '嵌入式 Linux 驱动给 DMA 设备准备了描述符并写“启动”寄存器。设备偶发读到旧描述符。哪项判断最准确？',
-    options: ['把描述符结构体所有字段都设为 volatile 就能跨平台保证 DMA 一致性', 'x86 上一次运行正常，就证明其他架构也无需屏障', '普通 C++ mutex 能自动刷新任意设备缓存', '应根据平台 DMA 一致性模型，使用内核 DMA 映射/同步接口及规定的屏障和 I/O 访问接口'],
+    options: ["只需用普通互斥量保护 CPU 写入，即可让设备缓存同步更新", "将所有描述符字段改成 volatile 即可保证设备看见最新内容", "用普通 C++ 原子变量记录提交状态即可替代平台 DMA 同步接口", "按平台要求同步 DMA 缓冲区，遵循屏障和 I/O 访问约定"],
     ans: [3], exp: '设备 DMA、CPU 缓存和 MMIO 的可见性及顺序由平台与内核接口约束；volatile 不会自动进行 DMA 缓存维护，也不是通用硬件屏障。应遵循 DMA API 与设备协议，区分 coherent 与 streaming 映射并正确处理所有权交接。',
     tags: ['engineering', 'embedded', 'dma'], followUp: 'coherent DMA 内存是否完全不需要屏障？不一定；一致性不等于所有操作都按设备要求排序，描述符字段与启动通知仍可能需要指定屏障。',
     reference: { title: 'Linux kernel：DMA API HOWTO', url: 'https://docs.kernel.org/core-api/dma-api-howto.html' }, source: '原创练习'

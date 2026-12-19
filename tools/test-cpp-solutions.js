@@ -8,7 +8,7 @@ var dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cpp-quiz-'))
 var opts = {cwd:dir, encoding:'utf8', timeout:30000}
 try {
   cards.forEach(function(c){
-    var exe = path.join(dir, 'solution' + (process.platform === 'win32' ? '.exe' : ''))
+    var exe = path.join(dir, 'solution-' + c.id + (process.platform === 'win32' ? '.exe' : ''))
     fs.writeFileSync(path.join(dir, 'solution.cpp'), c.solution)
     execFileSync(compiler, ['-std=c++17','-pthread','-Wall','-Wextra','-pedantic-errors','solution.cpp','-o',exe], opts)
     if (c.id === 'oral14') {
@@ -24,5 +24,5 @@ try {
     console.log('PASS C++17', c.id, c.title)
   })
 } finally {
-  fs.rmSync(dir, {recursive:true, force:true})
+  fs.rmSync(dir, {recursive:true, force:true, maxRetries:3})
 }

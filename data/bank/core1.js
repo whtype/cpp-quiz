@@ -371,9 +371,14 @@ var CORE1 = [
   {
     id: 'i01', cat: 'interview', type: 'single', level: 1,
     q: 'int *p = new int[10]; 之后，正确的释放方式是？',
-    options: ['delete p;', 'delete[] p;', 'free(p);', 'p = nullptr; 即可'],
-    ans: [1],
-    exp: 'new[] 分配的数组必须用 delete[] 释放。即使元素是 int，改用 delete 或 free 也会导致未定义行为。仅把 p 设为 nullptr 不会释放这块内存。'
+    options: [
+      "delete p;",
+      "::operator delete(p);",
+      "delete[] p;",
+      "std::free(p);"
+    ],
+    ans: [2],
+    exp: "new[] 对应 delete[]。即便元素是 int，使用 delete 或 free 也会导致未定义行为。直接调用底层释放函数不能代替与数组分配匹配的删除表达式。"
   },
   {
     id: 'i02', cat: 'interview', type: 'multi', level: 2,
@@ -392,10 +397,15 @@ var CORE1 = [
   },
   {
     id: 'i04', cat: 'interview', type: 'single', level: 2,
-    q: 'C++ 运行时多态的实现机制主要是？',
-    options: ['函数重载', '模板实例化', '虚函数表（vtable）+ 虚表指针（vptr）', '宏替换'],
+    q: "主流 C++ ABI 中，通过基类引用调用虚函数，常见的间接分派机制是什么？",
+    options: [
+      "用运行时类型名称重新匹配所有重载",
+      "按基类指针的静态类型确定函数入口",
+      "借助对象中的虚表指针查找函数入口",
+      "在链接阶段按实参的动态类型重载"
+    ],
     ans: [2],
-    exp: '每个含虚函数的类有一张 vtable，对象内嵌 vptr 指向它；调用虚函数时在运行时通过 vtable 间接寻址，因此有轻微间接开销且通常无法内联。重载与模板属于编译期多态。'
+    exp: "对象通常携带指向虚表的指针，调用点按约定的槽位找到目标函数。标准规定动态分派语义，没有规定虚表布局。编译器能确定目标时还可以去虚化。"
   },
   {
     id: 'i05', cat: 'interview', type: 'multi', level: 2,

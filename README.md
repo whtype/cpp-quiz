@@ -112,6 +112,6 @@ node tools/test-cpp-solutions.js
 
 - `web-storage.js`：浏览器存储适配；`web-runtime.js`：真实记录、结果、续做及导入。
 
-- `data/interview-cards.js`、`data/interview-bank.js` 与 `data/interview/` 组成 507 道面试自测题，独立于 3021 道选择题。新增的 447 道口述题按 96 个专题共用原理、误区和两轮追问，追问不计入题量。
+- `data/interview-cards.js`、`data/interview-bank.js` 与 `data/interview/` 组成 507 道面试自测题，独立于 3021 道选择题。500 道口述题各有独立的第一轮追问，第二轮有 245 种专题延伸问题。追问不计入题量。
 - `utils/interview.js`：两端共用的自测、草稿、章节进度与复习顺序。
 - `pages/interview/`、`preview-interview.js/css`：小程序与网页自测界面。

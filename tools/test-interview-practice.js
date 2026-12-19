@@ -40,8 +40,9 @@ const exercises=require('../data/questions').QUESTIONS
 const added=bank.slice(60)
 assert.strictEqual(added.length,447)
 assert.strictEqual(new Set(added.map(q=>q.course+':'+q.title)).size,96)
-assert.strictEqual(new Set(added.map(q=>q.followUp)).size,96)
-assert.strictEqual(new Set(added.map(q=>q.deepQuestion)).size,96)
+assert.strictEqual(new Set(bank.map(q=>q.followUp)).size,507)
+assert.strictEqual(new Set(added.map(q=>q.followUpAnswer)).size,447)
+assert.strictEqual(new Set(added.map(q=>q.deepQuestion)).size,192)
 L.COURSES.filter(c=>c.key).forEach(function(c){
   const chapter=bank.filter(q=>q.course===c.key)
   assert.strictEqual(chapter.length,['objects','stl','concurrency'].includes(c.key)?43:42)

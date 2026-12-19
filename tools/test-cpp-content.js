@@ -31,6 +31,21 @@ check('s124',3,[['exp',/纯右值/]])
 check('s127',1,[['options',/行为未定义/]])
 check('s159',1,[['exp',/缓存 end/]])
 check('s161',0,[['options',/分区/]])
+check('i174',0,[['options',/重放提交/],['exp',/新的提交标识/]])
+check('s100',0,[['exp',/sizeof\(int\*\)/]])
+const theory=Q.QUESTIONS.filter(q=>q.cat==='interview'&&q.type==='single'&&!q.code)
+const freq=[0,0,0,0]
+let longest=0,shortest=0
+theory.forEach(q=>{
+  assert.strictEqual(new Set(q.options).size,4,q.id)
+  const len=q.options.map(o=>Array.from(o).length),at=q.ans[0]
+  freq[at]++
+  if(len.every((n,i)=>i===at||n<len[at]))longest++
+  if(len.every((n,i)=>i===at||n>len[at]))shortest++
+})
+assert.ok(freq.every(n=>n/theory.length<0.32),'correct answer position bias')
+assert.ok(Math.max(longest,shortest)/theory.length<0.35,'answer length bias')
+console.log('PASS theory choices',theory.length,freq,{longest,shortest})
 check('i137',1,[['exp',/不要求无锁/]])
 check('i185',1,[['q',/提交或回滚/]])
 check('s15', 1, [['options', /至少 1/], ['exp', /对齐/]])
