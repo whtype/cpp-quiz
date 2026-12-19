@@ -2,6 +2,7 @@
   "description": "C++ 刷题 —— 按课程章节学习",
   "packOptions": {
     "ignore": [
+      { "value": "site", "type": "folder" },
       { "value": "preview-interview.js", "type": "file" },
       { "value": "preview-interview.css", "type": "file" },
       { "value": "web-runtime.js", "type": "file" },

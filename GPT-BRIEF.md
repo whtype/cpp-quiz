@@ -1,5 +1,7 @@
 # 给接手这个项目的 AI 的说明
 
+> 网站 3.0 直接从 index.html 启动。site/ 目录存放导航、首页、答题界面、分享图和二维码组件。preview.html 仅兼容旧链接。网站独立适配桌面及移动布局，微信继续复用题库和学习逻辑。变更线上地址时同步更新分享链接、分享图和 Open Graph 元数据。
+
 > v2.9 增加 24 道追问解析、本轮逐题复盘与薄弱题重练。每轮 grades 独立于全局 records，重练时 previous 草稿仅在揭示后提供。可用 `node tools/test-cpp-solutions.js` 编译运行 7 份内置 C++17 参考代码。
 
 > **2026-11-01 / v2.8**：原 750 道选择题之外新增 24 张独立面试自测卡（12 章、17 口述 + 7 手写），入口 pages/interview 与 preview-interview.js/css，共用 utils/interview.js。自测存储在原偏好 key 的 interviewPractice 字段，不改变选择题成绩；按章节保存草稿与进度，自评后建议 1/3/7 天复习。不提供代码在线运行或自动评分。新增 test-interview-practice.js、test-cpp-content.js 验证。20 道旧题修正标准边界与单选歧义，原 ID 和答案索引保留。保留远程的 JSON 校验和 #wrong/#fav 列表深链修复。
@@ -68,7 +70,7 @@ tools/
   audit-bank.js     题库结构审计（分布、重复、代码题占比）
   shot-mobile.js    真机尺寸截图（DevTools 协议）
   md2qa.js / bank-build.js  题库生产流水线
-preview.html    浏览器版界面（GitHub Pages 线上就是它），和小程序端是两套独立实现
+index.html + site/    网站界面，和小程序端是两套独立实现
 docs/           设计稿与手机截图（打包时忽略）
 ```
 
@@ -161,7 +163,7 @@ node tools/test-web.js        # 浏览器版端到端
 有两套界面，改一处要同步另一处，否则线上预览和真机对不上：
 
 1. **小程序**：`pages/*/*.wxml` + `*.wxss`（WXSS 用 rpx）
-2. **浏览器预览**：`preview.html`（CSS 用 px，内嵌了题库渲染和全部交互）
+2. **网站**：`index.html`、`site/` 和浏览器共享模块
 
 改完用真机尺寸看一眼，别用 `chrome --window-size=390,844` 直接截——
 Chrome 窗口有最小宽度（约 500px），截出来是 512 视口被裁掉右边，**看着像页面溢出，实际没坏**。
@@ -172,7 +174,7 @@ node tools/shot-mobile.js --url "file:///.../preview.html?still=1" --out shot.pn
 ```
 
 `?still=1` 关掉过渡动画，抓的是终态。
-`preview.html` 还支持 `?pick=seq`（直开选题浮层）、`?resume=1`（显示续做条）、`#practice-algo` 之类的深链，方便逐页验收。
+可用 `#chapter/arrays`、`#interview/exceptions`、`#wrong` 和 `#fav` 验收深链。
 
 ---
 

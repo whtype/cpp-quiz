@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 510 300" fill="none">
+<defs>
+ <pattern id="vents" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M2 0v6" stroke="#48372d" stroke-width="3"/></pattern>
+ <pattern id="keys" width="15" height="11" patternUnits="userSpaceOnUse"><rect x="1" y="1" width="12" height="8" rx="1.5" fill="#fff9e8" stroke="#382f2b" stroke-width="1.3"/></pattern>
+ <pattern id="glow" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 0h4" stroke="#728381" stroke-width="1" opacity=".3"/></pattern>
+ <path id="star" d="M0-12Q1-1 10 0 1 1 0 12-1 1-10 0-1-1 0-12Z"/>
+</defs>
+<g stroke="#322c29" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+ <path fill="#efaf77" opacity=".44" stroke="none" d="M46 210 237 178 449 213 458 232 297 261 195 286 60 259 129 234Z"/>
+ <path d="M290 188c50 29 120-26 150 5 25 26-41 38-66 36-55-4-85-7-51 13" stroke-width="3.2"/>
+ <!-- Two stacked programming books -->
+ <path d="m41 190 68-13 77 15v27l-73 15-72-15q-11-13 0-29Z" fill="#fb733c"/>
+ <path d="m113 209 73-15v21l-73 15q-7-9 0-21Z" fill="#fff9e5"/>
+ <path d="m39 191 74 16 73-15M50 204l35 7m31 4 45-9m-45 15 58-12" stroke-width="1.7"/>
+ <path d="m51 162 68-13 65 15v26l-70 15-63-14q-12-16 0-29Z" fill="#fff7dc"/>
+ <path d="m51 162 63 14 70-12-65-15Z" fill="#fdd59b"/>
+ <path d="M114 177q-7 14 0 27m-53-32-1 14m5-13-1 14m12-7 20 5m24 0 41-8m-42 14 35-7" stroke-width="2"/>
+ <!-- Monitor shell and inset front panel -->
+ <path d="m163 195 9-28 168 12 1 32-45 16-137-15Z" fill="#c88151"/>
+ <path d="m159 194 136 14v19l-136-15Z" fill="#ffe2b8"/>
+ <path d="M142 41 212 25q6-2 15-1l110 12q16 2 18 17l4 127q0 14-13 21l-48 17-150-29Z" fill="#f7c27e"/>
+ <path d="m300 60 49-18q6 4 6 15l4 123q0 14-13 21l-48 17Z" fill="#eaa362"/>
+ <path d="m141 42 72-17q5-2 13-1l109 12q10 1 14 6l-52 20Z" fill="#fff1cc"/>
+ <path d="M138 60q0-21 20-19l127 13q20 2 20 21l3 122q0 23-20 21l-133-15q-18-2-18-22Z" fill="#ffe4b4"/>
+ <path d="m145 180 1-117q0-15 13-14l126 13" stroke="#fff8e9" stroke-width="4"/>
+ <path d="M155 74q0-15 14-14l105 11q15 2 16 16l1 69q1 14-14 13l-110-12q-13-1-13-14Z" fill="#c38e5c"/>
+ <path d="M162 82q0-15 14-14l98 10q11 2 11 15l1 60q0 12-13 10l-99-11q-13-1-13-15Z" fill="#263839"/>
+ <path d="m165 135 1-51q0-14 13-12l93 10" stroke="#162526" stroke-width="5"/>
+ <path d="M165 76 283 88v72l-118-13Z" fill="url(#glow)" stroke="none"/>
+ <g transform="matrix(1 .105 0 1 177 87)" stroke-width="6.5" stroke="#fff9d9">
+   <path d="M31 8C25 1 4 1 4 21s20 21 27 13"/>
+   <path d="M41 21h17m-8.5-9v18M68 21h17m-8.5-9v18" stroke="#ff8547" stroke-width="5"/>
+   <path d="m1 47 4 3-4 3m9 0h8" stroke-width="2.4" stroke="#ffad6d"/>
+ </g>
+ <path d="m316 82 28-10v31l-28 10Z" fill="url(#vents)" stroke="none"/>
+ <path d="m319 162 26-10m-26 17 26-10m-26 17 26-10m-26 17 26-10" stroke-width="2.2"/>
+ <path d="m236 184 51 6" stroke-width="6"/>
+ <path d="M235 191l49 6" stroke="#fff7df" stroke-width="1.8"/>
+ <path d="m158 173 17 2v12l-17-2Z" fill="#ff773f"/>
+ <circle cx="185" cy="182" r="3" fill="#547462" stroke-width="2"/>
+ <path d="m214 31 55 6m-63-4 56 6m-63-3 55 6" stroke-width="1.3"/>
+ <!-- Coiled cable, mouse and keyboard -->
+ <path d="M293 237c8 8 24 1 25-3 4-10 28-11 37 1"/>
+ <path d="M313 251q13-29 40-20 17 7 4 21l-12 9q-10 5-24-1-10-3-8-9Z" fill="#ffd69c"/>
+ <path d="M314 248q16 13 31 7l16-13m-39-5 29 11m-15-5 13-12" stroke-width="1.9"/>
+ <g transform="matrix(1 .135 -.83 .79 143 207)">
+  <path d="M0 1h173l5 10v43H6l-6-9Z" fill="#ce8653"/>
+  <rect width="173" height="46" rx="4" fill="#ffdcaa"/>
+  <path d="M6 4h160v36H6Z" fill="url(#keys)" stroke="none"/>
+  <rect x="39" y="32" width="73" height="8" rx="2" fill="#fff5d8" stroke-width="1.6"/>
+  <rect x="142" y="22" width="22" height="9" rx="2" fill="#ff7840" stroke-width="1.6"/>
+ </g>
+ <!-- Coffee cup -->
+ <path d="M416 160q27-9 28 12t-27 21v-9q16-1 17-11t-17-4Z" fill="#fff0d0"/>
+ <path d="m370 155 3 40c1 16 47 16 48 0l3-40Z" fill="#ff8047"/>
+ <ellipse cx="397" cy="155" rx="27" ry="8" fill="#fff1d4"/>
+ <path d="M376 158q19-9 42 0-20 8-42 0Z" fill="#533428" stroke-width="1.4"/>
+ <path d="M378 168l1 24" stroke="#ffba7c" stroke-width="3.5"/>
+ <path d="m390 174 7 6-7 5m11 0h7" stroke="#fff6da" stroke-width="3"/>
+ <path d="M391 135c-12-13 14-18 2-33m12 34c-9-9 9-13 3-23" stroke-width="2.4"/>
+ <!-- Floating ink marks -->
+ <use href="#star" x="85" y="90" fill="#ff7338"/><use href="#star" x="378" y="59" fill="#ffab4a"/>
+ <use href="#star" transform="translate(448 126) scale(.7)" fill="#fffbde"/>
+ <path d="m75 123 9-2m-4-4 1 9m356-64 10 3m-4-7-2 11M103 44l8 10m-24 3 14 5m280 194 10-2m-6-4 2 10"/>
+ <path d="M56 88Q38 89 48 108l-6 8 9 4q2 19 16 13M103 105q14-6 16 11l9 5-7 7q4 16-9 18" stroke="#ea642f" stroke-width="3.4"/>
+ <path d="m377 88 10 6-10 6m16 0h10" stroke-width="3.5"/>
+</g></svg>

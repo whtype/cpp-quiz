@@ -1,13 +1,13 @@
 var fs=require('fs'),vm=require('vm'),assert=require('assert')
 var memory={}
-function boot(){
+function boot(hash){
   var element={style:{},innerHTML:'',scrollTop:0,classList:{add:function(){},remove:function(){},contains:function(){return false}}}
-  var ctx={console:console,module:{exports:{}},location:{hash:'',search:''},Date:Date,
+  var ctx={console:console,module:{exports:{}},location:{hash:hash||'',search:''},Date:Date,
     localStorage:{getItem:function(k){return memory[k]||null},setItem:function(k,v){memory[k]=v},removeItem:function(k){delete memory[k]}},
     document:{hidden:false,documentElement:{className:'still'},getElementById:function(){return element},addEventListener:function(){}},
     setTimeout:function(){},clearTimeout:function(){},setInterval:function(){},addEventListener:function(){},requestAnimationFrame:function(){}}
   ctx.window=ctx;vm.createContext(ctx)
-  var html=fs.readFileSync('preview.html','utf8'),re=/<script(?: src="([^"]+)")?[^>]*>([\s\S]*?)<\/script>/g,m
+  var html=fs.readFileSync('index.html','utf8'),re=/<script(?: src="([^"]+)")?[^>]*>([\s\S]*?)<\/script>/g,m
   while((m=re.exec(html)))vm.runInContext(m[1]?fs.readFileSync(m[1],'utf8'):m[2],ctx,{filename:m[1]||'inline'})
   return ctx
 }
@@ -56,3 +56,30 @@ retry.oralRate('oral03',2)
 assert.ok(!retry.vInterview().includes('只重练薄弱题'))
 assert.strictEqual(retry.WebStore.getStats().answered,choiceCount)
 console.log('PASS web review: hidden follow-ups, retry after refresh, safe previous answer comparison')
+var shared=boot('#chapter/exceptions')
+assert.strictEqual(shared.state.page,'learn')
+assert.strictEqual(shared.LEARN_FILTER.course,'exceptions')
+assert.strictEqual(shared.cur.studyCourse,'arrays','visiting a shared chapter cannot replace active practice')
+assert.strictEqual(shared.shareTarget().url,'https://whtype.github.io/cpp-quiz/#chapter/exceptions')
+assert.ok(shared.shareMarkup().includes('<svg'))
+var savedRound=boot('#session')
+assert.strictEqual(savedRound.state.page,'practice')
+assert.strictEqual(savedRound.cur.studyCourse,'arrays')
+assert.strictEqual(boot('#chapter/unknown').state.page,'home')
+assert.strictEqual(boot('#interview/strings').ORAL_STATE.course,'strings')
+assert.strictEqual(boot('#fav').state.tab,'fav')
+assert.strictEqual(boot('#wrong').shareTarget().url,'https://whtype.github.io/cpp-quiz/')
+console.log('PASS website: public links, QR generation, legacy lists, resume and private record isolation')
+var basic=boot('#chapter/arrays')
+basic.learnChoose('level',1);basic.learnStart()
+basic.jumpTo(3)
+var backToChapter=boot('#chapter/arrays')
+assert.strictEqual(backToChapter.LEARN_FILTER.level,1,'back to active chapter must keep the selected level')
+assert.ok(backToChapter.canContinueStudy())
+backToChapter.learnStart()
+assert.strictEqual(backToChapter.cur.idx,3)
+console.log('PASS returning to active chapter keeps level and question')
+var passiveTab=boot('#chapter/exceptions')
+backToChapter.jumpTo(5)
+passiveTab.webSync()
+assert.strictEqual(boot('#session').cur.idx,5,'closing a shared chapter in another tab must not rewind progress')

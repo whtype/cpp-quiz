@@ -1,10 +1,11 @@
-/* Web test edition: real local records, shared with native business logic. */
+/* Only persist practice changes from this tab, not a stale copy on navigation. */
+var lastPracticeSnapshot=''
 function webResult(){
   var correct=cur.list.filter(function(q){var a=cur.answers[q.id];return a&&a.answered&&a.right}).length
   return {correct:correct,total:cur.list.length,score:cur.list.length?Math.round(correct*100/cur.list.length):0}
 }
 function webSync(){
-  if(cur.list.length){
+  if(cur.list.length&&['practice','exam','result'].indexOf(state.page)>=0){
     cur.list.forEach(function(q){
       var a=cur.answers[q.id]
       if(cur.completed&&(!a||!a.answered))a=cur.answers[q.id]={picked:[],answered:true,right:false}
@@ -15,10 +16,14 @@ function webSync(){
     var snapshot={mode:state.mode,cat:state.cat,level:cur.studyLevel||0,course:cur.studyCourse||'',
       list:cur.list.map(function(q){return q.id}),idx:cur.idx,answers:cur.answers,
       startedAt:cur.startedAt,finishedAt:cur.finishedAt,completed:!!cur.completed}
-    if(cur.completed){WebStore.clearProgress();WebStore.setSession(snapshot)}
-    else WebStore.saveProgress(snapshot)
+    var serialized=JSON.stringify(snapshot)
+    if(serialized!==lastPracticeSnapshot){
+      if(cur.completed){WebStore.clearProgress();WebStore.setSession(snapshot)}
+      else WebStore.saveProgress(snapshot)
+      if(state.mode==='study')WebStore.setPref('learning',{course:cur.studyCourse,level:cur.studyLevel})
+      lastPracticeSnapshot=serialized
+    }
   }
-  WebStore.setPref('learning',LEARN_FILTER)
   var s=WebStore.getStats()
   PREVIEW_DONE={}
   Object.keys(s.records).forEach(function(id){if(s.records[id].t)PREVIEW_DONE[id]=true})
@@ -73,7 +78,12 @@ function vBank(){
   })
   return h+'</div><button class="btn" onclick="go(\'import\')">导入自己的题目</button><div class="note">题目为学习练习题，非企业官方真题。个人导入的题目仅保存在当前浏览器。</div>'
 }
-function openCourse(key){LEARN_FILTER.course=key;LEARN_FILTER.level=0;go('learn')}
+function openCourse(key){
+  var resume=cur.list.length&&!cur.completed&&state.mode==='study'&&cur.studyCourse===key
+  LEARN_FILTER.course=key
+  LEARN_FILTER.level=resume?cur.studyLevel:0
+  go('learn')
+}
 function webBoot(){
   quiz.setExtra(WebStore.getRemote())
   var saved=WebStore.getPref('learning',{level:1,course:''})
@@ -88,7 +98,6 @@ function webBoot(){
       state.mode=p.mode;state.cat=p.cat||''
     }else WebStore.clearProgress()
   }
-  RESUME_AT={}
   var baseRender=render
   render=function(){webSync();baseRender()}
   webSync()
