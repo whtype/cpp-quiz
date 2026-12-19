@@ -12,7 +12,7 @@
 
 ## 练习功能
 
-- [面试自测](https://whtype.github.io/cpp-quiz/#interview) 有 24 张原创训练卡，覆盖 12 个 C++ 章节（17 口述 + 7 手写）。每题都可先尝试回答追问，再展开解析。
+- [面试自测](https://whtype.github.io/cpp-quiz/#interview) 有 60 张原创训练卡，覆盖 12 个 C++ 章节（53 口述 + 7 手写）。每章 5 题。口述题先独立作答，再对照示范和要点。追问解析默认折叠，网页可跳转到对应的知识点练习。
 - 完成一轮后可查看逐题自评，选择“只重练薄弱题”。先练“还不会”，再练“需巩固”。重练答完后可以对照上次填写的草稿。
 - 每轮最多 5 张，先独立作答再展开要点；按自评建议 1 / 3 / 7 天后复习，到期优先。章节草稿与进度自动保存，自评不会计入选择题正确率。
 - 修正 20 道旧题的标准前提、解析或单选歧义，保留全部题目 ID。
@@ -112,6 +112,6 @@ node tools/test-cpp-solutions.js
 
 - `web-storage.js`：浏览器存储适配；`web-runtime.js`：真实记录、结果、续做及导入。
 
-- `data/interview-cards.js`：24 张独立面试训练卡（不计入 3021 道选择题）。
+- `data/interview-cards.js`：60 张独立面试训练卡（不计入 3021 道选择题）。
 - `utils/interview.js`：两端共用的自测、草稿、章节进度与复习顺序。
 - `pages/interview/`、`preview-interview.js/css`：小程序与网页自测界面。

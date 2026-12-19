@@ -192,5 +192,19 @@ body:has(dialog[open]){overflow:hidden}
 .lab-view .oral-draft{font: .95rem/1.5 Consolas,monospace;tab-size:4;min-height:185px}
 @media(max-width:600px){.lab-view{padding:14px}.lab-title h1{font-size:1.17rem}.lab-title select{padding:9px 28px 9px 8px;font-size:.88rem}.lab-view details{padding:10px}}
 
-.chapter-grid.lab-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.chapter-grid.lab-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.interview-next{display:flex;align-items:center;justify-content:space-between;gap:14px;border:1px solid var(--line);background:white;border-radius:14px;padding:20px;margin-top:20px}
+.interview-next h2{font-size:1.12rem}
+.interview-next p{color:var(--ink2);margin:6px 0 0;font-size:.95rem}
+.interview-next .primary{font-size:.96rem;min-height:44px;white-space:nowrap}
+.interview .oral-check{display:flex;align-items:baseline;gap:10px;cursor:pointer}
+.oral-check input{flex:none;accent-color:var(--accent);width:16px;height:16px;margin:0}
+.oral-check input:checked+span{color:var(--ok)}
+.oral-revisit{display:block;color:var(--accent-2);font-size:.87rem;margin-top:5px}
+@media(max-width:720px){
+  .chapter-grid.lab-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .lab-grid .chapter:first-child{grid-column:1/-1}
+  .interview-next{flex-direction:column;align-items:stretch;padding:16px}
+  .interview-next .primary{justify-content:center}
+}
 .catalog .extras .chapter:first-child{grid-column:1/-1}

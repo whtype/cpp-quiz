@@ -61,7 +61,9 @@ function vResult(){
     '<b><span>'+r.score+'</span> 分</b></section><div class="btns"><button class="btn ghost" onclick="backToSetup()">返回'+(state.mode==='study'?'选题':'列表')+'</button>'+
     '<button class="btn" onclick="practiceAgain()">再来一组</button></div>'
   if(state.mode==='study'&&cur.studyCourse&&CppLearning.COURSES.some(function(c){return c.key===cur.studyCourse})){
-    h+='<a class="lab-link" href="#coding/'+cur.studyCourse+'">试着自己写一遍 · '+CppLearning.courseLabel(cur.studyCourse)+'实战 →</a>'
+    h+='<section class="interview-next"><div><h2>这章能讲清楚了吗？</h2><p>用自己的话解释原理，再试着回答追问。</p></div>'+
+      '<a class="primary" href="#interview/'+cur.studyCourse+'">练本章面试题 →</a></section>'+
+      '<a class="lab-link" href="#coding/'+cur.studyCourse+'">自己写一遍 · '+CppLearning.courseLabel(cur.studyCourse)+'实战 →</a>'
   }
   h+='<div class="review-head"><h2>逐题解析</h2><button aria-pressed="'+!only+'" onclick="filterResults(false)">全部 '+r.total+'</button>'+
     '<button '+(!errors?'disabled':'')+' aria-pressed="'+!!only+'" onclick="filterResults(true)">只看错题 '+errors+'</button></div><div class="items">'

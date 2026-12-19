@@ -1,6 +1,6 @@
 <view class="page interview">
   <view class="nav" style="padding-top:{{statusBar}}px"><view class="nav-back" bindtap="goBack">‹</view><view class="nav-title">面试自测</view></view>
-  <view class="oral-intro" wx:if="{{!completed}}">先用自己的话回答，再对照要点。每轮最多 5 题。</view>
+  <view class="oral-intro" wx:if="{{!completed}}">先说结论，再解释原因，最后举一个例子。每轮最多 5 题。</view>
   <picker range="{{courses}}" range-key="label" value="{{courseIndex}}" bindchange="chooseCourse"><view class="oral-picker">{{courses[courseIndex].label}}<text>⌄</text></view></picker>
   <view class="oral-progress">已自测 {{summary.attempted}} / {{summary.total}} · 到期复习 {{summary.due}} · 自评能讲清 {{summary.clear}}</view>
   <block wx:if="{{!completed}}">
@@ -16,6 +16,7 @@
         <view class="oral-toggle" bindtap="togglePrevious">{{showPrevious ? '收起上次回答 ↑' : '对照上次回答 ↓'}}</view>
         <view class="oral-code" wx:if="{{showPrevious}}">{{previousDraft}}</view>
       </block>
+      <block wx:if="{{card.sample}}"><view class="oral-heading">口述示范</view><view class="oral-explain">{{card.sample}}</view></block>
       <view class="oral-heading">回答时应覆盖</view>
       <view class="oral-point" wx:for="{{card.points}}" wx:key="*this">• {{item}}</view>
       <view class="oral-heading">常见误区</view>

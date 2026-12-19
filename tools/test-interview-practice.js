@@ -31,14 +31,24 @@ console.log('PASS self-test: due order, no premature repeats, rating guards, int
 I.open(cards,restored,'exceptions',now+day)
 assert.strictEqual(I.view(cards,restored,now+day).completed,false,'completed session must reopen due cards on a later visit')
 var bank=require('../data/interview-cards'),L=require('../utils/learning')
-assert.strictEqual(bank.length,24);assert.strictEqual(new Set(bank.map(function(q){return q.id})).size,24)
-L.COURSES.filter(function(c){return c.key}).forEach(function(c){assert.strictEqual(bank.filter(function(q){return q.course===c.key}).length,2)})
+assert.strictEqual(bank.length,60)
+assert.strictEqual(new Set(bank.map(q=>q.id)).size,60)
+assert.strictEqual(new Set(bank.map(q=>q.prompt)).size,60)
+assert.strictEqual(bank.filter(q=>q.kind==='手写').length,7)
+assert.strictEqual(new Set(bank.filter(q=>q.kind==='口述').map(q=>q.sample)).size,53)
+const exercises=require('../data/questions').QUESTIONS
+L.COURSES.filter(function(c){return c.key}).forEach(function(c){assert.strictEqual(bank.filter(function(q){return q.course===c.key}).length,5)})
 bank.forEach(function(q){
   assert.ok(q.title&&q.prompt&&q.points.length>=3&&q.pitfalls.length&&q.followUp)
   assert.ok(/^https:\/\//.test(q.reference.url))
+  if(q.kind==='口述'){
+    assert.ok(q.sample&&q.sample.length>=50,q.id)
+    assert.ok(L.studyUnit(q.course,q.unit),q.id)
+    assert.ok(L.select(exercises,{course:q.course,unit:q.unit}).length>=10)
+  }
   if(q.kind==='手写')assert.ok(q.solution&&q.checks.length>=3&&q.starter)
 })
-console.log('PASS interview content structure: 24 unique cards, 12 chapters, prompts/rubrics/references/handwritten cases')
+console.log('PASS interview content structure: 60 unique cards, 12 chapters, prompts/rubrics/references/handwritten cases')
 
 var round={}
 I.open(bank,round,'',now)
@@ -101,6 +111,13 @@ page.rate({currentTarget:{dataset:{id:'oral03',grade:1}}})
 assert.strictEqual(page.data.showFollowUp,false)
 page.reveal()
 page.rate({currentTarget:{dataset:{id:'oral04',grade:2}}})
+assert.strictEqual(page.data.total,5)
+for(let i=2;i<5;i++){
+  const id=page.data.card.id
+  page.reveal()
+  assert.ok(page.data.card.sample)
+  page.rate({currentTarget:{dataset:{id,grade:2}}})
+}
 assert.strictEqual(page.data.weakCount,1)
 page.retryWeak()
 page.onLoad({})

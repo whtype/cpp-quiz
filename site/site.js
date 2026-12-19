@@ -11,6 +11,7 @@ var siteBase='https://whtype.github.io/cpp-quiz/'
 var chapterList=CppLearning.PRACTICE_COURSES.filter(function(c){return c.key})
 var activePage='', activeQuestion=''
 var paths={
+  talk:'M4 4h16v12H9l-5 4V4zM8 8h8M8 12h5',
   trace:'M3 4h18v16H3zM7 9l3 3-3 3m6 0h4',
   algorithms:'M9 3h6v6H9zM2 15h6v6H2zM16 15h6v6h-6zM12 9v3m-7 3v-3h14v3',
   systems:'M3 4h18v13H3zM8 21h8m-4 0v-4',
@@ -52,7 +53,11 @@ function vSimpleHome(){
   h+='<img class="desk" src="site/desk.svg" alt="" fetchpriority="high"></section>'
   h+='<section class="chapters"><div class="section-title"><h2>章节练习</h2><div class="progress-info">已练 <b>'+MOCK_ANS+'</b> / '+quiz.QUESTIONS.length+' 题 <i></i> 正确率 <b>'+(MOCK_ANS?MOCK_ACC+'%':'—')+'</b></div></div><div class="chapter-grid">'
   chapterList.forEach(function(c){
-    if(c.key==='trace')h+='</div><div class="section-title"><h2>代码实战</h2></div><div class="chapter-grid lab-grid">'
+    if(c.key==='trace'){
+      var oral=CppInterview.summary(CppInterviewCards,ORAL_STATE.records||{},'',Date.now())
+      h+='</div><div class="section-title"><h2>面试训练</h2></div><div class="chapter-grid lab-grid">'
+      h+='<a class="chapter" href="#interview"><span class="topic-icon">'+icon('talk')+'</span><span><strong>面试自测</strong><small>'+oral.total+' 题 · '+(oral.due?'待复习 '+oral.due+' 题':'口述与追问')+'</small></span></a>'
+    }
     if(c.key==='algorithms')h+='<a class="chapter" href="#coding/basics"><span class="topic-icon">'+icon('basics')+'</span><span><strong>手写实战</strong><small>12 题 · 附测试</small></span></a></div><div class="section-title"><h2>拓展练习</h2></div><div class="chapter-grid">'
     var list=CppLearning.select(quiz.QUESTIONS,{course:c.key}), done=list.filter(function(q){return PREVIEW_DONE[q.id]}).length
     h+='<a class="chapter" href="#chapter/'+c.key+'"><span class="topic-icon">'+icon(c.key)+'</span><span><strong>'+c.label+'</strong><small>'+(done?'已练 '+done+' / ':'')+list.length+' 题</small></span></a>'
@@ -108,7 +113,7 @@ function vLearn(){
   h+='</div><div class="round-info" aria-live="polite"><b>共 '+pool.length+' 题</b> · 未练 '+fresh+' 题<p>'+
     (resume?'已保存进度，继续第 '+(cur.idx+1)+' 题。':(count<roundCount(f.count)?'本轮实际 '+count+' 题。':'')+(fresh?'优先出未练题，再补练习次数少的题。':'本轮优先复习练习次数少的题。'))+'</p></div>'
   h+='<button class="btn" '+(!count?'disabled':'')+' onclick="learnStart()">'+(resume?'继续练习 · 第 '+(cur.idx+1)+' / '+count+' 题':'开始刷题 · '+count+' 题')+'</button>'
-  if(CppLearning.COURSES.some(function(c){return c.key===f.course}))h+='<button class="oral-entry" onclick="openInterview(LEARN_FILTER.course)">练习面试问答 →</button>'
+  if(CppLearning.COURSES.some(function(c){return c.key===f.course}))h+='<button class="oral-entry" onclick="openInterview(LEARN_FILTER.course)">面试自测 · 练口述与追问 →</button>'
   if(CppLearning.COURSES.some(function(c){return c.key===f.course}))h+='<a class="lab-link" href="#coding/'+(f.course||'basics')+'">手写实战 · 下载带测试的代码</a>'
   return choices+h+'</section>'
 }
