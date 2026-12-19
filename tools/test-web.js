@@ -20,6 +20,27 @@ function boot(hash,customize){
   ctx.screen=element
   return ctx
 }
+function themeTab(){
+  const meta={},toggle={setAttribute:(key,value)=>toggle[key]=value}
+  const tab=boot('',ctx=>{
+    const original=ctx.document.getElementById
+    ctx.document.documentElement.dataset={}
+    ctx.document.getElementById=id=>id==='theme'?toggle:original(id)
+    ctx.document.querySelector=selector=>selector==='meta[name="theme-color"]'?meta:null
+  })
+  return {tab,meta,toggle}
+}
+const light=themeTab()
+assert.strictEqual(light.toggle['aria-pressed'],'false')
+light.tab.changeTheme()
+assert.strictEqual(light.toggle['aria-pressed'],'true')
+const dark=themeTab()
+assert.strictEqual(dark.tab.document.documentElement.dataset.theme,'dark')
+assert.strictEqual(dark.meta.content,'#172322')
+dark.tab.changeTheme()
+assert.strictEqual(themeTab().toggle['aria-pressed'],'false')
+console.log('PASS theme switch, persistence and browser theme color')
+memory={}
 var b=boot()
 assert.strictEqual(b.requests.length,0)
 assert.ok(!b.quiz.QUESTIONS.some(q=>q.options),'homepage must not fetch question bodies')

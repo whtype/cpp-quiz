@@ -159,12 +159,12 @@ function vPractice(){
   var a=cur.answers[q.id]||{picked:[],answered:false}
   var revealed=!exam&&a.answered, fav=WebStore.isFav(q.id)
   var last=cur.idx===cur.list.length-1, multi=q.type==='multi'&&!a.answered
-  var h='<article class="quiz-main"><div class="quiz-heading">'+
+  var h='<article class="quiz-main"><div class="quiz-top"><div class="quiz-heading">'+
     '<button onclick="backToSetup()">'+icon('back')+(state.mode==='study'?'选题':'返回')+'</button>'+
     '<b>'+titleOf()+'</b><button aria-label="收藏本题" aria-pressed="'+fav+'" onclick="toggleFav()">'+icon('star')+(fav?'已收藏':'收藏')+'</button></div>'
   if(!exam)h+=practiceStrip()
-  h+='<div class="question-info"><strong>'+(cur.idx+1)+' <small>/ '+cur.list.length+'</small></strong>'+
-    '<span class="kind">'+TYPE_NAME[q.type]+'</span><span class="difficulty">'+LEVEL_NAME[q.level]+'</span>'+
+  h+='</div><div class="question-info"><strong>'+(cur.idx+1)+' <small>/ '+cur.list.length+'</small></strong>'+
+    '<span class="kind">'+TYPE_NAME[q.type]+'</span><span class="difficulty tier tier-'+q.level+'">'+LEVEL_NAME[q.level]+'</span>'+
     '<span class="elapsed">'+icon('clock')+'<span class="qm-timer">'+webTime()+'</span></span></div>'
   var standard=standardNote(q)
   h+='<h1 class="prompt">'+esc(standard?q.q.slice(0,-standard.length):q.q)+'</h1>'
@@ -410,7 +410,7 @@ function vWrong(){
   var total=(wrong?MOCK_WRONG:MOCK_FAV).length,pages=Math.ceil(total/reviewSize)
   var h='<div class="review-switch"><a href="#wrong" aria-current="'+wrong+'">错题本 <small>'+MOCK_WRONG.length+'</small></a>'+
     '<a href="#fav" aria-current="'+!wrong+'">我的收藏 <small>'+MOCK_FAV.length+'</small></a></div>'
-  if(!total)return h+'<div class="dir-msg">'+(wrong?'还没有错题，继续保持':'还没有收藏，点击题目旁的星标即可收藏')+'<a class="btn" href="#home">去题库练习</a></div>'
+  if(!total)return h+'<div class="dir-msg"><div class="empty-art">'+icon(wrong?'check':'star')+'</div><strong>'+(wrong?'还没有错题，继续保持':'还没有收藏，点击题目旁的星标即可收藏')+'</strong><a class="btn" href="#home">去题库练习</a></div>'
   h+='<div class="batch"><div>'+(wrong?'优先重练错得最多的题，答对后自动移出。':'优先练习做得少的收藏题。')+'</div>'+
     '<button class="btn" onclick="reviewBatch()">'+(wrong?'重练错题':'练习收藏')+' · '+Math.min(10,total)+' 题</button></div><div class="items">'
   list.forEach(function(q,n){

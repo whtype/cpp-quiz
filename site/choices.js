@@ -17,15 +17,16 @@ function todayCount(add){
 function choiceHome(){
   var resume=cur.list.length&&!cur.completed, f=LEARN_FILTER
   var n=resume?cur.list.length:Math.min(roundCount(f.count),CppLearning.select(quiz.QUESTIONS,f).length)
-  var title=resume?titleOf():lessonName(f.course,f.unit),today=todayCount()
+  var title=resume?(state.mode==='study'?lessonName(cur.studyCourse,cur.studyUnit):titleOf()):lessonName(f.course,f.unit),today=todayCount()
   var oral=CppInterview.summary(CppInterviewCards,ORAL_STATE.records||{},'',Date.now())
-  return '<div class="daily"><section class="launch"><div class="eyebrow">'+(resume?'上次练习':'每日练习')+'<i></i>'+
-    (resume?'第 '+(cur.idx+1)+' / '+n+' 题':levelName(f.level)+' · '+n+' 题')+'</div>'+
-    '<h1>'+title+'</h1><div class="actions"><button class="primary" onclick="startToday()">'+(resume?'继续刷题':'开始刷题')+icon('arrow')+'</button>'+
-    '<a href="#learn">自选章节</a></div></section>'+
-    '<section class="metrics"><div class="goal"><i style="--pct:'+Math.min(100,today*5)+'%">'+icon('check')+'</i><div>今日已答<b>'+today+' <small>/ 20 题</small></b></div>'+
-    (today>=20?'<span>目标达成</span>':'')+'</div><div class="totals"><div>累计已练<b>'+MOCK_ANS+'</b></div><div>正确率<b>'+(MOCK_ANS?MOCK_ACC+'%':'—')+'</b></div>'+
-    '<a href="#wrong">待复习 ↗<b>'+MOCK_WRONG.length+'</b></a></div></section></div>'+
+  return '<div class="daily"><section class="launch"><div class="eyebrow">'+icon(resume?'clock':'calendar')+(resume?'上次练习':'每日练习')+'</div>'+
+    '<h1>'+title+'</h1><p>'+(resume?'第 '+(cur.idx+1)+' / '+n+' 题':levelName(f.level)+'<i></i>本轮 '+n+' 题')+'</p>'+
+    '<div class="actions"><button class="primary" onclick="startToday()">'+(resume?'继续刷题':'开始刷题')+icon('arrow')+'</button>'+
+    '<a href="#learn">'+icon('adjust')+'自选章节</a></div></section>'+
+    '<section class="metrics"><div class="goal"><div><h2>今日目标</h2><b>'+today+' <small>/ 20 题</small></b></div>'+
+    (today>=20?'<span>已达成</span>':'')+'<i style="--pct:'+Math.min(100,today*5)+'%">'+icon(today>=20?'check':'flag')+'</i></div>'+
+    '<div class="totals"><div><span>'+icon('book')+'累计已练</span><b>'+MOCK_ANS+'</b></div><div><span>'+icon('target')+'正确率</span><b>'+(MOCK_ANS?MOCK_ACC+'%':'—')+'</b></div>'+
+    '<a href="#wrong"><span>'+icon('review')+'待复习</span><b>'+MOCK_WRONG.length+icon('right')+'</b></a></div></section></div>'+
     '<section id="directory"><div class="dir-top"><h2>选择题库</h2><span id="matchCount" aria-live="polite">'+quiz.QUESTIONS.length+' 题</span>'+
     '<button class="mix" id="mix" disabled onclick="mixRound()">'+icon('shuffle')+'随机练习</button></div>'+
     '<div id="filters"></div><div id="results"><p class="dir-msg" role="status">正在加载题目目录…</p></div></section>'+
@@ -50,7 +51,7 @@ function ensureTitles(){
       else reject(Error('目录加载失败'))
     }
     var timer=setTimeout(finish,12000)
-    tag.src='site/titles.js?v=3.8.0'
+    tag.src='site/titles.js?v=3.9.0'
     tag.onload=tag.onerror=finish
     document.head.appendChild(tag)
   }).finally(function(){directoryRequest=null})
@@ -83,13 +84,13 @@ function filterSelect(field,label,items){
 function showFilters(){
   var units=CppLearning.units(filtersNow.course)
   document.getElementById('filters').innerHTML='<label class="find">'+icon('search')+
-    '<input type="search" id="query" aria-label="搜索题目" maxlength="100" placeholder="搜题号、题干或知识点" oninput="if(!event.isComposing)setFilter(\'term\',this.value)" oncompositionend="setFilter(\'term\',this.value)"></label>'+
+    '<input type="search" id="query" aria-label="搜索题目" maxlength="100" placeholder="搜索题号、题干或知识点" oninput="if(!event.isComposing)setFilter(\'term\',this.value)" oncompositionend="setFilter(\'term\',this.value)"></label>'+
     filterSelect('course','全部章节',chapterList.map(function(c){return [c.key,c.label]}))+
     (units.length?filterSelect('unit','全部知识点',units):'')+
     filterSelect('level','全部难度',[['1','基础'],['2','进阶'],['3','挑战']])+
     filterSelect('kind','全部题型',[['single','单选题'],['multi','多选题'],['judge','判断题']])+
     filterSelect('status','全部状态',[['fresh','未练习'],['pass','已答对'],['wrong','错题本'],['fav','已收藏']])+
-    '<button class="reset" onclick="resetDirectory()">重置</button>'
+    '<button class="reset" onclick="resetDirectory()">'+icon('reset')+'重置</button>'
   document.getElementById('query').value=filtersNow.term
 }
 function showDirectory(){
@@ -139,8 +140,8 @@ function drawDirectory(){
     var badge=!r?'未练习':r.last?'已答对':'上次答错'
     h+='<div class="dir-row"><button class="dir-grid" onclick="fromRow('+i+')">'+
       '<span class="status '+(!r?'':r.last?'passed':'missed')+'" title="'+badge+'" aria-label="'+badge+'">'+(r?icon(r.last?'check':'cross'):'')+'</span>'+
-      '<span class="dir-title"><em>'+row.no+'.</em> '+esc(row.title)+'</span><span class="dir-topic">'+(topic?topic.label:'其他')+'</span>'+
-      '<span>'+(TYPE_NAME[row.kind]||'选择题')+'</span><span class="tier-'+q.level+'">'+LEVEL_NAME[q.level]+'</span></button>'+
+      '<span class="dir-title"><em>'+row.no+'.</em><span>'+esc(row.title)+'</span></span><span class="dir-topic">'+(topic?topic.label:'其他')+'</span>'+
+      '<span>'+(TYPE_NAME[row.kind]||'选择题')+'</span><span class="tier tier-'+q.level+'">'+LEVEL_NAME[q.level]+'</span></button>'+
       '<button class="save-star" aria-label="收藏第 '+row.no+' 题" aria-pressed="'+fav.has(q.id)+'" onclick="starRow('+i+')">'+icon('star')+'</button></div>'
   })
   if(pages>1){

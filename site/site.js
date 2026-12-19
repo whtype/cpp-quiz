@@ -10,7 +10,27 @@ function lessonName(course,unit){
 var siteBase='https://whtype.github.io/cpp-quiz/'
 var chapterList=CppLearning.PRACTICE_COURSES.filter(function(c){return c.key})
 var activePage='', activeQuestion=''
+function changeTheme(){
+  var root=document.documentElement,theme=root.dataset.theme==='dark'?'light':'dark'
+  root.dataset.theme=theme
+  try{localStorage.setItem('quizTheme',theme)}catch(e){}
+  syncTheme()
+}
+function syncTheme(){
+  var dark=document.documentElement.dataset.theme==='dark'
+  document.getElementById('theme').setAttribute('aria-pressed',String(dark))
+  document.querySelector('meta[name="theme-color"]').content=dark?'#172322':'#ffffff'
+}
+if(document.querySelector)syncTheme()
 var paths={
+  calendar:'M4 6q0-1 2-1h12q2 0 2 2v12q0 2-2 2H6q-2 0-2-2ZM8 3v4m8-4v4M4 10h16m-12 5 3 3 5-5',
+  flag:'M5 21V4q4-2 8 0t7 0v10q-3 2-7 0t-8 0',
+  adjust:'M3 7h3m5 0h10M3 17h10m5 0h3M6 7a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0m7 10a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0',
+  reset:'M3 11a9 9 0 1 1 2 7M3 5v6h6',
+  book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
+  target:'M21 12a9 9 0 1 1-9-9m5 9a5 5 0 1 1-5-5m0 5 9-9m-4 0v4h4',
+  review:'M4 5h16v14H4zM8 2v5m8-5v5m-4 3v3m0 3v.1',
+  right:'m9 5 7 7-7 7',
   search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6',
   shuffle:'M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3q2 0 4-3m4-6q2-3 4-3h3m-3-3 3 3-3 3',
   arrow:'M4 12h16m-6-6 6 6-6 6',
