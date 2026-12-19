@@ -84,7 +84,7 @@ function vBank(){
   return h+'</div><button class="btn" onclick="go(\'import\')">导入自己的题目</button><div class="note">题目为学习练习题，非企业官方真题。个人导入的题目仅保存在当前浏览器。</div>'
 }
 function openCourse(key,requestedUnit){
-  var unit=CppLearning.basicUnit(key,requestedUnit)
+  var unit=CppLearning.studyUnit(key,requestedUnit)
   var resume=cur.list.length&&!cur.completed&&state.mode==='study'&&cur.studyCourse===key&&(!unit||cur.studyUnit===unit)
   LEARN_FILTER.course=key
   LEARN_FILTER.unit=resume?cur.studyUnit||'':unit
@@ -95,14 +95,14 @@ function openCourse(key,requestedUnit){
 function webBoot(){
   quiz.setExtra(WebStore.getRemote())
   var saved=WebStore.getPref('learning',{level:1,course:'basics'})
-  LEARN_FILTER={unit:CppLearning.basicUnit(saved.course,saved.unit),level:[0,1,2,3].indexOf(saved.level)>=0?saved.level:1,
+  LEARN_FILTER={unit:CppLearning.studyUnit(saved.course,saved.unit),level:[0,1,2,3].indexOf(saved.level)>=0?saved.level:1,
     course:CppLearning.PRACTICE_COURSES.some(function(c){return c.key===saved.course})?saved.course:'',count:roundCount(saved.count)}
   var p=WebStore.getProgress()||WebStore.getSession()
   if(p){
     var list=quiz.getByIds(p.list)
     if(list.length&&list.length===p.list.length){
       cur={list:list,idx:Math.min(p.idx||0,list.length-1),answers:p.answers||{},resumed:!p.completed,
-        completed:!!p.completed,studyCount:roundCount(p.count),studyLevel:p.level,studyCourse:p.course||'',studyUnit:CppLearning.basicUnit(p.course,p.unit),startedAt:p.startedAt,finishedAt:p.finishedAt}
+        completed:!!p.completed,studyCount:roundCount(p.count),studyLevel:p.level,studyCourse:p.course||'',studyUnit:CppLearning.studyUnit(p.course,p.unit),startedAt:p.startedAt,finishedAt:p.finishedAt}
       state.mode=p.mode;state.cat=p.cat||''
     } // A transient catalog failure must not erase a saved cloud-only session.
   }

@@ -4,7 +4,7 @@ var SIMPLE_LEVELS = [{key:0,name:'全部'},{key:1,name:'基础'},{key:2,name:'�
 var PREVIEW_DONE = {}
 function roundCount(n){return [10,20,50].indexOf(n)>=0?n:20}
 function learnUnit(value){
-  LEARN_FILTER.unit=CppLearning.basicUnit(LEARN_FILTER.course,value)
+  LEARN_FILTER.unit=CppLearning.studyUnit(LEARN_FILTER.course,value)
   if(!CppLearning.select(quiz.QUESTIONS,LEARN_FILTER).length)LEARN_FILTER.level=0
   render()
 }
@@ -41,6 +41,22 @@ function learnStart(){
     pool.sort(function(a,b){
       return a.level-b.level || Number(!/^base[0-9]+$/.test(a.id))-Number(!/^base[0-9]+$/.test(b.id))
     })
+  }
+  if(!LEARN_FILTER.unit && LEARN_FILTER.course!=='basics' && CppLearning.units(LEARN_FILTER.course).length){
+    var general=[],code=[]
+    pool.forEach(function(q){
+      var isGeneral=CppLearning.unitOf(q.id,LEARN_FILTER.course)==='general'
+      if(isGeneral)general.push(q)
+      else code.push(q)
+    })
+    // Mix theory with concrete snippets, least-practised items still take precedence.
+    code.sort(function(a,b){return a.level-b.level})
+    pool=[]
+    for(var i=0;i<general.length||2*i<code.length;i++){
+      if(general[i])pool.push(general[i])
+      if(code[2*i])pool.push(code[2*i])
+      if(code[2*i+1])pool.push(code[2*i+1])
+    }
   }
   pool=CppLearning.studyRound(pool,roundCount(LEARN_FILTER.count),PREVIEW_DONE)
   if(!pool.length){flash('暂时没有题目');return}

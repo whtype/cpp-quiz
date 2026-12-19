@@ -58,6 +58,24 @@ assert.strictEqual(additions.length,201)
 additions.forEach(q=>assert.strictEqual(new Set(q.options).size,4,q.id))
 var output=additions.filter(q=>q.q.includes('输出什么？'))
 assert.strictEqual(output.length,121)
-assert.deepStrictEqual(L.select(Q.QUESTIONS,{course:'trace'}).map(q=>q.id),traces.concat(output).map(q=>q.id))
-assert.strictEqual(Q.QUESTIONS.length,1261)
-console.log('PASS all 1261 questions reachable, 250 basics assigned once, 181 output exercises')
+const cases=Q.QUESTIONS.filter(q=>/^(read|fill|pick)[a-z]+\d{3}$/.test(q.id))
+assert.strictEqual(cases.length,1760)
+for(const c of L.COURSES.slice(2)){
+  const pool=L.select(Q.QUESTIONS,{course:c.key})
+  assert(pool.length>=200,c.key)
+  const units=L.units(c.key)
+  assert.strictEqual(units.length,9)
+  const parts=units.flatMap(([unit,title])=>{
+    const section=L.select(pool,{course:c.key,unit})
+    if(unit!=='general'){
+      assert.strictEqual(section.length,20,title)
+      assert.ok(section.every(q=>q.q.startsWith(title+' · ')))
+    }
+    return section.map(q=>q.id)
+  })
+  assert.deepStrictEqual(parts.sort(),pool.map(q=>q.id).sort())
+}
+const allOutput=traces.concat(output,cases.filter(q=>q.id.startsWith('read')))
+assert.deepStrictEqual(L.select(Q.QUESTIONS,{course:'trace'}).map(q=>q.id),allOutput.map(q=>q.id))
+assert.strictEqual(Q.QUESTIONS.length,3021)
+console.log('PASS all 3021 questions reachable, 88 new units, '+allOutput.length+' output exercises')

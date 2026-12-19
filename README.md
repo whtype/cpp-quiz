@@ -17,8 +17,8 @@
 - 每轮最多 5 张，先独立作答再展开要点；按自评建议 1 / 3 / 7 天后复习，到期优先。章节草稿与进度自动保存，自评不会计入选择题正确率。
 - 修正 20 道旧题的标准前提、解析或单选歧义，保留全部题目 ID。
 
-- **1261 道内置选择题**，包含 600 道原题、150 道原创场景题、250 道 C++ 专项题、60 道跨章节读代码题和 201 道新增基础语法题。
-- [基础语法](https://whtype.github.io/cpp-quiz/#chapter/basics)有 250 题，可按知识点选题，例如[循环与跳转](https://whtype.github.io/cpp-quiz/#chapter/basics/loops)和[输入与输出](https://whtype.github.io/cpp-quiz/#chapter/basics/io)。共 181 道[读代码猜输出](https://whtype.github.io/cpp-quiz/#chapter/trace)与章节交叉，题号只计一次。
+- **3021 道内置选择题**。在原有 1261 题基础上，新增 88 组 C++17 对照练习，每组 20 题。可直接练[二维数组](https://whtype.github.io/cpp-quiz/#chapter/arrays/matrix)、[指针自增](https://whtype.github.io/cpp-quiz/#chapter/pointers/increment)或[异常与栈展开](https://whtype.github.io/cpp-quiz/#chapter/exceptions/unwind)。
+- [基础语法](https://whtype.github.io/cpp-quiz/#chapter/basics)有 250 题，可按知识点选题，例如[循环与跳转](https://whtype.github.io/cpp-quiz/#chapter/basics/loops)和[输入与输出](https://whtype.github.io/cpp-quiz/#chapter/basics/io)。共 1247 道[读代码猜输出](https://whtype.github.io/cpp-quiz/#chapter/trace)与章节交叉，题号只计一次。
 - [手写实战](https://whtype.github.io/cpp-quiz/#coding/basics)另有 12 道独立编程练习。填写实现后下载带测试的 C++17 文件，在本地编译运行。网页不上传代码。
 - 首页一个主按钮：开始刷题；有未完成进度时显示继续上次。
 - 可选基础、进阶、挑战或全部难度。12 个 C++ 章节之外，另有数据结构与算法、操作系统、网络与数据库、编译与工程 4 个拓展专题。交叉题按题号去重统计。
@@ -28,12 +28,12 @@
 
 | 分类 | 内置题量 |
 |---|---:|
-| C++ 语法基础 | 651 |
+| C++ 语法基础 | 2091 |
 | 算法与数据结构 | 230 |
-| 面试核心 | 330 |
-| 现代 C++ | 50 |
+| 面试核心 | 490 |
+| 现代 C++ | 210 |
 
-难度分布：基础 359、进阶 673、挑战 229；“全部难度”包含所有难度。
+难度分布：基础 757、进阶 1469、挑战 795；“全部难度”包含所有难度。
 
 ## 推荐用法
 
@@ -88,6 +88,7 @@ node tools/test-interview-practice.js
 node tools/test-cpp-content.js
 node tools/build-catalog.js --check
 node tools/test-trace.js
+node tools/test-cases.js
 node tools/test-labs.js
 node tools/test-cpp-solutions.js
 ```
@@ -98,6 +99,7 @@ node tools/test-cpp-solutions.js
 
 - `data/questions.js`：题库装配和稳定 ID 索引。原题见 `data/bank/core*.js`。
 - `data/bank/*-interview.js`：150 道场景题。
+- `data/bank/practice-*.js` 与 `data/cases.js` 组合成 1760 道代码对照练习。
 - `data/bank/*-drills.js`：250 道按章节编写的专项题。
 - `utils/learning.js`：两端共享的知识点、筛选、分领域抽题。
 - `pages/learn/`：章节和难度选择；`pages/practice/`：练习和考试。
@@ -110,6 +112,6 @@ node tools/test-cpp-solutions.js
 
 - `web-storage.js`：浏览器存储适配；`web-runtime.js`：真实记录、结果、续做及导入。
 
-- `data/interview-cards.js`：24 张独立面试训练卡（不计入 1261 道选择题）。
+- `data/interview-cards.js`：24 张独立面试训练卡（不计入 3021 道选择题）。
 - `utils/interview.js`：两端共用的自测、草稿、章节进度与复习顺序。
 - `pages/interview/`、`preview-interview.js/css`：小程序与网页自测界面。

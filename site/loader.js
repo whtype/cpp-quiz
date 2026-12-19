@@ -4,9 +4,16 @@ var QuizLoader=(function(){
   var categories=['syntax','algo','interview','modern']
   QUIZ_CATALOG.forEach(function(chunk){
     chunk[3].split(' ').forEach(function(item){
-      var fields=item.split(':'),data=fields[1]
-      var q={id:fields[0],level:Number(data[0]),cat:categories[data[1]]}
-      if(data.length>2)q.course=data.slice(2)
+      var q
+      if(chunk[4]){
+        // Practice shards share a course/category. Only kind, serial and level vary.
+        var kind={r:'read',f:'fill',p:'pick'}[item[0]]
+        q={id:kind+chunk[4]+item.slice(1,4),level:Number(item[4]),course:chunk[4],cat:chunk[5]}
+      }else{
+        var fields=item.split(':'),data=fields[1]
+        q={id:fields[0],level:Number(data[0]),cat:categories[data[1]]}
+        if(data.length>2)q.course=data.slice(2)
+      }
       index.push(q);byId[q.id]=q;files[q.id]=chunk
     })
   })

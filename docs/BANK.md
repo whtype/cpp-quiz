@@ -4,7 +4,9 @@
 
 原有数据仍为网站和小程序共用的源文件。网页先加载 site/catalog.js 的题号、分类、难度、章节与文件版本。进入练习时才下载命中分片，浏览器缓存在相同版本时复用，单轮可能命中多个文件。题目、答题历史和个人导入使用不同的存储键。缓存不能替代完整离线安装。
 
-修改内置题后运行 node tools/build-catalog.js。用 node tools/build-catalog.js --check 检查索引与数据是否一致。题号应保持稳定，避免改变历史选项含义。
+新增的 practice-*.js 每章一份，包含题组代码、四个输入、五个操作和对应的预期结果。美元符号标记输入，井号标记操作，脱字符分隔全局定义与函数体。未写井号时自动追加输出表达式。data/cases.js 按固定顺序生成题号及选项。调整已发布题组时保持组、行、列和选项顺序兼容。题组内的更改需要运行 node tools/test-cases.js 核对所有答案。
+
+修改内置题或生成逻辑后运行 node tools/build-catalog.js。用 node tools/build-catalog.js --check 检查索引与数据是否一致。题号应保持稳定，避免改变历史选项含义。
 
 ## 可选的 Supabase 题库
 

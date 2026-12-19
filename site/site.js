@@ -1,10 +1,10 @@
 /* Public links include only allowlisted chapters and units, never progress. */
 function chapterRoute(course,unit){
-  var key=CppLearning.basicUnit(course,unit)
+  var key=CppLearning.studyUnit(course,unit)
   return 'chapter/'+course+(key?'/'+key:'')
 }
 function lessonName(course,unit){
-  var item=course==='basics' && CppLearning.BASIC_UNITS.find(function(u){return u[0]===unit})
+  var item=CppLearning.units(course).find(function(u){return u[0]===unit})
   return item?item[1]:CppLearning.courseLabel(course)
 }
 var siteBase='https://whtype.github.io/cpp-quiz/'
@@ -85,11 +85,12 @@ function vLearn(){
   var h='<section class="learn setup"><div class="compact-course"><label for="course-select">选择章节</label>'+
     '<select id="course-select" class="course-picker" onchange="learnCourse(this.value)">'+options+'</select></div>'
   h+='<div class="setup-title"><h2>'+CppLearning.courseLabel(f.course)+'</h2><span>本轮练习</span></div>'
-  if(f.course==='basics'){
+  var units=CppLearning.units(f.course)
+  if(units.length){
     h+='<label class="course-label unit-label" for="unit-picker">知识点</label>'+
       '<select id="unit-picker" class="course-picker" onchange="learnUnit(this.value)">'+
       '<option value="">全部知识点 · '+CppLearning.select(quiz.QUESTIONS,{course:f.course}).length+' 题</option>'
-    CppLearning.BASIC_UNITS.forEach(function(u){
+    units.forEach(function(u){
       var size=CppLearning.select(quiz.QUESTIONS,{course:f.course,unit:u[0]}).length
       h+='<option value="'+u[0]+'" '+(f.unit===u[0]?'selected':'')+'>'+u[1]+' · '+size+' 题</option>'
     })
@@ -127,7 +128,7 @@ function answerSheet(mobile){
     '<div class="numbers">'+items.join('')+'</div><section class="legend">'+
     (exam?'<span class="answered">已答 '+answered+'</span>':'<span class="good">正确 '+correct+'</span><span class="bad">错误 '+(answered-correct)+'</span>')+
     '<span>未答 '+(items.length-answered)+'</span></section><p>点击题号跳转，交卷时未答题计错。</p>'+
-    (mobile?'':'<section class="shortcuts"><kbd>A</kbd> – <kbd>D</kbd> 选答案　<kbd>↵</kbd> 确认或下一题</section>')+'</aside>'
+    (mobile?'':'<section class="shortcuts"><kbd>A</kbd> – <kbd>'+LETTERS[cur.list[cur.idx].options.length-1]+'</kbd> 选答案　<kbd>↵</kbd> 确认或下一题</section>')+'</aside>'
 }
 function showSheet(){
   var dialog=document.getElementById('mobile-sheet')

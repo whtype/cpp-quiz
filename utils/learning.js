@@ -100,11 +100,36 @@
     if(i<10)for(var j=1;j<=20;j++)basicMap['base'+('00'+(20*i+j)).slice(-3)]=unit[0]
   })
   basicMap.base201='debug'
-  function basicUnit(course,value){
-    return course==='basics' && BASIC_UNITS.some(function(u){return u[0]===value}) ? value : ''
+  var CASE_UNITS = {
+    arrays: [["init","初始化与下标"],["edit","原地修改"],["count","遍历与计数"],["matrix","二维数组行列"],["bounds","二分查找边界"],["prefix","区间前缀和"],["diff","相邻元素差分"],["compact","双指针压缩"]],
+    strings: [["build","构造与长度"],["edit","编辑与拼接"],["chars","字符分类"],["substr","子串边界"],["find","查找与哨兵"],["input","按行与按词读取"],["view","非拥有视图"],["parse","数字前缀解析"]],
+    functions: [["args","值传递与引用传递"],["defaults","默认实参与费用计算"],["return","提前返回"],["overload","重载选择"],["ref","函数返回引用"],["static","静态局部状态"],["recursion","递归分解"],["callback","函数指针与组合"]],
+    pointers: [["address","解引用与地址"],["offset","指针算术"],["null","空指针保护"],["increment","自增优先级"],["double","二级指针"],["ref","引用与副本"],["const","指针的常量限定"],["rows","数组指针与行步长"]],
+    objects: [["members","聚合与成员初值"],["state","封装与状态更新"],["constructor","构造函数重载"],["virtual","虚函数与静态绑定"],["const","常量成员重载"],["static","静态成员共享"],["order","成员初始化顺序"],["rtti","动态类型检查"]],
+    memory: [["unique","独占所有权转移"],["shared","共享引用计数"],["weak","弱引用观察"],["deleter","自定义删除器"],["lifetime","作用域与资源计数"],["copy","深拷贝与共享"],["buffer","动态数组与初始化"],["alias","别名构造与控制块"]],
+    stl: [["vector","大小与容量"],["deque","双端队列"],["map","映射插入语义"],["multiset","有序多重集合"],["remove","逻辑删除与物理删除"],["unique","相邻去重"],["heap","优先队列"],["erase","迭代器返回值"]],
+    templates: [["traits","基本类型萃取"],["nontype","非类型模板参数"],["deduce","函数模板按值推导"],["qualifiers","去除限定符"],["forward","转发引用推导"],["fold","参数包折叠"],["specialize","类模板偏特化"],["extent","数组退化与维数"]],
+    exceptions: [["match","异常类型匹配"],["flow","控制流中断"],["bounds","容器边界"],["hierarchy","标准异常层次"],["rethrow","重新抛出"],["rollback","回滚与提交"],["noexcept","无抛出表达式"],["unwind","栈展开与逆序析构"]],
+    modern: [["optional","可选值状态"],["bindings","结构化绑定"],["lambda","闭包捕获"],["variant","变体类型"],["any","类型擦除与查询"],["move","左值与右值重载"],["tuple","元组与引用包装"],["ownership","移动后的可选对象"]],
+    concurrency: [["thread","线程启动与回收"],["atomic","原子读改写"],["mutex","互斥锁管理"],["cas","比较交换"],["deferred","延迟执行"],["future","承诺与共享结果"],["counter","多线程原子累加"],["errors","异步异常传递"]]
+  }
+  var allUnits = Object.create(null)
+  allUnits.basics=BASIC_UNITS
+  Object.keys(CASE_UNITS).forEach(function(course){
+    allUnits[course]=CASE_UNITS[course].concat([['general','综合练习与面试']])
+  })
+  function units(course){return allUnits[course]||[]}
+  function studyUnit(course,value){
+    return units(course).some(function(u){return u[0]===value})?value:''
+  }
+  function unitOf(id,course){
+    if(course==='basics')return basicMap[id]
+    var match=/^(read|pick|fill)([a-z]+)([0-9]{3})$/.exec(id)
+    var group=match&&match[2]===course&&CASE_UNITS[course]&&CASE_UNITS[course][Math.floor((Number(match[3])-1)/20)]
+    return group?group[0]:'general'
   }
   function isOutput(id){
-    if(/^run\d+$/.test(id))return true
+    if(/^(run|read[a-z]+)\d+$/.test(id))return true
     if(!basicMap[id]||id.slice(0,4)!=='base')return false
     return (Number(id.slice(4))-1)%20<12
   }
@@ -164,7 +189,7 @@
   function filters(f) {
     f = f || {}
     var level = Number(f.level) || 0
-    return { unit: basicUnit(f.course,f.unit), level: level >= 1 && level <= 3 && Math.floor(level) === level ? level : 0, course: f.course || '', track: f.track || '', topic: f.topic || '', search: String(f.search || '').trim().slice(0,100) }
+    return { unit: studyUnit(f.course,f.unit), level: level >= 1 && level <= 3 && Math.floor(level) === level ? level : 0, course: f.course || '', track: f.track || '', topic: f.topic || '', search: String(f.search || '').trim().slice(0,100) }
   }
   function key(f) { var x = filters(f); return [x.level,x.track,x.topic,x.search,x.course].join('|') + (x.unit?'|'+x.unit:'') }
   function select(list, input) {
@@ -176,7 +201,7 @@
     return list.filter(function (q) {
       if (f.level && q.level !== f.level) return false
       if (course.key && !belongs(q,course)) return false
-      if (f.unit && basicMap[q.id]!==f.unit) return false
+      if (f.unit && unitOf(q.id,f.course)!==f.unit) return false
       if (!f.topic && !track.topics.length && !needle) return true
       var d = describe(q)
       if (f.topic && d.tags.indexOf(f.topic) < 0) return false
@@ -208,9 +233,9 @@
   }
   function query(f) {
     var x = filters(f)
-    return '&level=' + x.level + '&track=' + encodeURIComponent(x.track) + '&topic=' + encodeURIComponent(x.topic) + '&search=' + encodeURIComponent(x.search) + '&course=' + encodeURIComponent(x.course)
+    return '&level=' + x.level + '&track=' + encodeURIComponent(x.track) + '&topic=' + encodeURIComponent(x.topic) + '&search=' + encodeURIComponent(x.search) + '&course=' + encodeURIComponent(x.course) + (x.unit?'&unit='+encodeURIComponent(x.unit):'')
   }
-  var api = { BASIC_UNITS: BASIC_UNITS, basicUnit: basicUnit, PRACTICE_COURSES: PRACTICE_COURSES, studyRound: studyRound, COURSES: COURSES, courseLabel: courseLabel, TOPICS: TOPICS, STAGES: STAGES, TRACKS: TRACKS, describe: describe, filters: filters, key: key, select: select, exam: exam, query: query }
+  var api = { BASIC_UNITS: BASIC_UNITS, studyUnit: studyUnit, units: units, unitOf: unitOf, PRACTICE_COURSES: PRACTICE_COURSES, studyRound: studyRound, COURSES: COURSES, courseLabel: courseLabel, TOPICS: TOPICS, STAGES: STAGES, TRACKS: TRACKS, describe: describe, filters: filters, key: key, select: select, exam: exam, query: query }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else root.CppLearning = api
   if (typeof window !== 'undefined') window.CppLearning = api

@@ -29,7 +29,18 @@ var LIST = [].concat(
   require('./basics2.js'),
   require('./basics3.js'),
   require('./basics4.js'),
-  require('./basics5.js')
+  require('./basics5.js'),
+  require('./practice-arrays.js'),
+  require('./practice-strings.js'),
+  require('./practice-functions.js'),
+  require('./practice-pointers.js'),
+  require('./practice-objects.js'),
+  require('./practice-memory.js'),
+  require('./practice-stl.js'),
+  require('./practice-templates.js'),
+  require('./practice-exceptions.js'),
+  require('./practice-modern.js'),
+  require('./practice-concurrency.js')
 )
 
 if (typeof module !== 'undefined' && module.exports) module.exports = LIST

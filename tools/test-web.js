@@ -189,7 +189,37 @@ async function lazyTests(){
   assert.strictEqual(unitTab.LEARN_FILTER.unit,'loops')
   unitTab.learnCourse('arrays')
   assert.strictEqual(unitTab.LEARN_FILTER.unit,'')
+  assert.ok(unitTab.vLearn().includes('二维数组行列 · 20 题'))
+  assert.ok(!unitTab.vLearn().includes('循环与跳转'))
+  unitTab.learnCourse('systems')
   assert.ok(!unitTab.vLearn().includes('unit-picker'))
+  for(const c of unitTab.CppLearning.COURSES.slice(2)){
+    memory={}
+    const unit=unitTab.CppLearning.units(c.key)[0][0]
+    const route='#chapter/'+c.key+'/'+unit
+    let chapter=boot(route)
+    assert.strictEqual(chapter.requests.length,0)
+    assert.ok(chapter.shareTarget().url.endsWith(route))
+    chapter.learnStart()
+    await settle()
+    assert.strictEqual(chapter.cur.list.length,20)
+    assert.strictEqual(chapter.requests.length,1)
+    assert.ok(chapter.cur.list.every(q=>q.course===c.key && q.options))
+    const idx=chapter.cur.list.findIndex(q=>q.type==='multi')
+    if(idx>=0){
+      chapter.jumpTo(idx)
+      const choice=chapter.cur.list[idx]
+      choice.ans.forEach(i=>chapter.pick(i))
+      chapter.submitMulti()
+      assert.ok(chapter.cur.answers[choice.id].right)
+      chapter=boot('#session')
+      await settle()
+      assert.strictEqual(chapter.cur.studyUnit,unit)
+      assert.strictEqual(chapter.cur.idx,idx)
+      assert.ok(chapter.cur.answers[choice.id].right)
+    }
+  }
+  console.log('PASS 11 chapter links, unit isolation, single shard per unit, multiple choice and progress')
   console.log('PASS first visit, basic topic filter, counts, lazy loading and resume')
   memory={}
   let ctx=boot('#chapter/trace')
@@ -231,11 +261,15 @@ async function lazyTests(){
   await ctx.QuizLoader.ensure(ctx.quiz.QUESTIONS)
   local.forEach(q=>{
     let hydrated=ctx.quiz.getById(q.id)
+    assert.deepStrictEqual(Array.from(hydrated.options),q.options,q.id)
+    assert.strictEqual(hydrated.level,q.level,q.id)
+    assert.strictEqual(hydrated.course,q.course,q.id)
+    assert.strictEqual(hydrated.code||'',q.code||'',q.id)
     assert.strictEqual(hydrated.q,q.q,q.id)
     assert.strictEqual(hydrated.exp,q.exp,q.id)
     assert.deepStrictEqual(Array.from(hydrated.ans),q.ans,q.id)
   })
-  console.log('PASS lazy bank: no preload, per-round cache, late errors, retries, all 1261 bodies, labs')
+  console.log('PASS lazy bank: no preload, per-round cache, late errors, retries, all 3021 bodies, labs')
   memory={}
   let urls=[]
   let cfg={url:'https://example.supabase.co',publishableKey:'sb_publishable_test'}
