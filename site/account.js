@@ -1,4 +1,4 @@
-/* Optional passwordless authentication. Quiz data stays in this browser. */
+/* Login never uploads local quiz data automatically. */
 var accountClient=null,accountUser=null,accountNotice='',accountBusy=false
 var profileGoals=[5,10,20,30,50]
 function configuredAccount(config){
@@ -20,19 +20,23 @@ function loadAccountClient(){
     document.head.appendChild(script)
   })
 }
+function validAccountId(id){
+  return typeof id==='string'&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id)
+}
 function selectAccount(user){
-  if(user&&!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(user.id))throw Error('无效账号')
+  if(user&&!validAccountId(user.id))throw Error('无效账号')
   accountUser=user||null
-  webPrefix=user?'web_member_'+user.id+'_':'web_'
+  webPrefix=user?(user.provider==='puter'?'web_puter_':'web_member_')+user.id+'_':'web_'
 }
 function bootAccount(start){
-  if(!configuredAccount(QUIZ_ACCOUNT)){start();return}
+  var emailAuth=configuredAccount(QUIZ_ACCOUNT)
+  if(!emailAuth&&!QuizCloud.activeId()){start();return}
   // Once practice starts, a late response must never switch the storage prefix.
   var boot={expired:false},timer
   var timeout=new Promise(function(resolve,reject){
     timer=setTimeout(function(){boot.expired=true;reject(Error('登录超时'))},8000)
   })
-  Promise.race([restoreAccount(QUIZ_ACCOUNT,boot),timeout]).catch(function(){
+  Promise.race([emailAuth?restoreAccount(QUIZ_ACCOUNT,boot):QuizCloud.resume(boot),timeout]).catch(function(){
     accountNotice='登录服务暂时不可用，当前使用游客档案。稍后可刷新重试。'
   }).then(function(){clearTimeout(timer);start()})
 }
@@ -94,7 +98,7 @@ function profileSettings(){
 function updateProgress(){
   var current=profileSettings()
   document.getElementById('daily-count').textContent='今日 '+todayCount()+' / '+current.goal
-  document.getElementById('profile-label').textContent=current.name||(accountUser?'已登录':'个人中心')
+  document.getElementById('profile-label').textContent=current.name||(accountUser?accountUser.username||'已登录':'个人中心')
   document.getElementById('profile-trigger').disabled=false
 }
 function openProfile(){
@@ -114,7 +118,7 @@ function openProfile(){
   }
   document.getElementById('profile-body').innerHTML=
     '<div class="profile-id"><b>'+(accountUser?'已登录':'游客')+'</b><span>'+
-    (accountUser?esc(accountUser.email||''):'当前浏览器')+'</span>'+
+    (accountUser?esc(accountUser.username||accountUser.email||''):'当前浏览器')+'</span>'+
     (accountUser?'<button type="button" onclick="leaveAccount()">退出登录</button>':'')+'</div>'+
     '<div class="profile-progress"><span>今日已答</span><strong>'+today+' / '+prefs.goal+' 题</strong></div>'+
     '<progress aria-label="今日答题进度" max="'+prefs.goal+'" value="'+Math.min(today,prefs.goal)+'"></progress>'+
@@ -124,8 +128,8 @@ function openProfile(){
     '<form id="local-profile" onsubmit="saveProfile(event)"><label>本机昵称<input id="local-name" autocomplete="off" maxlength="16" placeholder="选填"></label>'+
     '<label>每日目标<select id="local-goal">'+profileGoals.map(function(n){return '<option value="'+n+'" '+(n===prefs.goal?'selected':'')+'>'+n+' 题</option>'}).join('')+'</select></label>'+
     '<button class="btn">保存</button></form>'+
-    '<p>昵称、目标和刷题记录仅保存在当前浏览器，清除网站数据后会丢失。'+(accountClient?'游客与账号记录分开保存，不跨设备同步。':'')+'</p>'+
-    auth+'<div id="profile-notice" role="status"></div>'
+    '<p>记录保存在本机，清除网站数据会丢失。</p>'+
+    auth+QuizCloud.markup()+'<div id="profile-notice" role="status"></div>'
   document.getElementById('local-name').value=prefs.name
   document.getElementById('profile-notice').textContent=notice
   if(!dialog.open)dialog.showModal()
@@ -170,6 +174,7 @@ function requestLogin(event){
 }
 function leaveAccount(){
   return accountAction(async function(){
+    if(accountUser&&accountUser.provider==='puter')return QuizCloud.signOut()
     var result=await accountClient.signOut({scope:'local'})
     return result.error?'退出未完成，请稍后再试。':'已退出登录'
   })

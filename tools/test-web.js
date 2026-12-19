@@ -618,4 +618,80 @@ async function profileTests(){
   assert.ok(!ctx.accountBusy)
   console.log('PASS guest profile, favorites, account isolation, login callback, throttling and logout')
 }
-lazyTests().then(profileTests).catch(e=>{console.error(e);process.exitCode=1})
+async function transferTests(){
+  memory={}
+  let source=boot(),id=source.QuizLoader.index[0].id
+  source.wx.setStorageSync('profile',{name:'访客<C++>',goal:10})
+  source.WebStore.record(id,false,[1])
+  source.WebStore.toggleFav(id)
+  source.WebStore.record('personal-question',true,[1])
+  source.wx.setStorageSync('oral_course','private-draft')
+  source.WebStore.saveProgress({mode:'directory',cat:'',course:'',unit:'',level:0,count:10,
+    directory:{filters:{term:'private-query',course:'arrays'}},startedAt:Date.now(),list:[id],idx:0,
+    answers:{[id]:{picked:[1],answered:true,right:false,recorded:true}}})
+  source.todayCount(1)
+  const save=source.QuizTransfer.snapshot('web_'),text=JSON.stringify(save)
+  assert.ok(!/private-query|private-draft|personal-question/.test(text))
+  assert.strictEqual(save.records.length,1)
+  assert.strictEqual(save.round.directory.filters.course,'arrays')
+  memory={}
+  const dest=boot()
+  let reloads=0
+  dest.location.reload=()=>reloads++
+  dest.history={replaceState(){}}
+  dest.removeEventListener=()=>{}
+  dest.WebStore.record('other-local',true,[0])
+  dest.WebStore.toggleFav('other-local')
+  const old=JSON.stringify(memory)
+  for(const invalid of [{}, {...save,fav:['unknown']},{...save,records:[save.records[0],save.records[0]]},
+    {...save,round:{...save.round,idx:999}}, {...save,wrong:['not-a-question']},{...save,goal:999}]){
+    assert.throws(()=>dest.QuizTransfer.restore(invalid))
+    assert.strictEqual(JSON.stringify(memory),old)
+  }
+  dest.QuizTransfer.restore(JSON.parse(text))
+  assert.strictEqual(reloads,1)
+  const moved=boot('#session')
+  assert.strictEqual(moved.profileSettings().name,'访客<C++>')
+  assert.strictEqual(moved.WebStore.getStats().answered,2,'no repeat scoring')
+  assert.ok(moved.WebStore.isFav('other-local')&&moved.WebStore.isFav(id))
+  assert.strictEqual(moved.WebStore.getWrongIds()[0],id)
+  assert.strictEqual(moved.todayCount(),1)
+  dest.QuizTransfer.undo()
+  assert.strictEqual(dest.WebStore.getStats().answered,1)
+  assert.strictEqual(dest.profileSettings().name,'')
+  assert.ok(!dest.WebStore.isFav(id))
+  const write=dest.localStorage.setItem
+  let once=true
+  dest.localStorage.setItem=(k,v)=>{
+    if(k==='web_profile'&&once){once=false;throw Error('quota')}
+    write(k,v)
+  }
+  assert.throws(()=>dest.QuizTransfer.restore(save),/存储空间/)
+  assert.strictEqual(dest.WebStore.getStats().answered,1)
+  assert.strictEqual(dest.WebStore.getProgress(),null)
+  const uid='11111111-1111-1111-1111-111111111111'
+  dest.puter={auth:{isSignedIn:()=>true,getUser:async()=>({uuid:uid,username:'tester'}),signOut:async()=>{}},
+    kv:{set:async(k,v,opts)=>{assert.ok(opts.disableSharing&&opts.onlyIfAbsent);stored.push([k,v]);return true}}}
+  const stored=[]
+  dest.localStorage.setItem('cpp-quiz-puter-v1',uid)
+  await dest.QuizCloud.resume({expired:true})
+  assert.strictEqual(dest.webPrefix,'web_')
+  await dest.QuizCloud.resume({expired:false})
+  assert.strictEqual(dest.webPrefix,'web_puter_'+uid+'_')
+  assert.strictEqual(dest.WebStore.getStats().answered,0)
+  assert.strictEqual(stored.length,0)
+  dest.document.getElementById=()=>({replaceChildren(){}})
+  dest.crypto=require('crypto');dest.Blob=Blob
+  await dest.QuizCloud.upload(()=>{})
+  await dest.QuizCloud.upload(()=>{})
+  assert.strictEqual(stored.length,2)
+  assert.notStrictEqual(stored[0][0],stored[1][0])
+  assert.ok(!stored[0][1].includes(uid))
+  dest.localStorage.removeItem('cpp-quiz-puter-v1')
+  await assert.rejects(dest.QuizCloud.upload(()=>{}),/账号已变化/)
+  assert.strictEqual(stored.length,2)
+  await dest.QuizCloud.signOut()
+  assert.strictEqual(dest.QuizCloud.activeId(),'')
+  console.log('PASS portable progress, no draft export, validation, undo, quota rollback, Puter identity and independent backups')
+}
+lazyTests().then(profileTests).then(transferTests).catch(e=>{console.error(e);process.exitCode=1})

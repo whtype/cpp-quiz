@@ -44,3 +44,19 @@
   #profile .btn{padding-inline:10px}
   .profile-stats{font-size:.77rem}
 }
+
+.profile-backup{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}
+.profile-backup h3{font-size:.9rem;margin:0 0 9px}
+.backup-actions,.backup-links,#cloud-versions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.backup-actions span{color:var(--ink3);font-size:.81rem}
+.profile-backup button{font-size:.84rem;color:var(--accent)}
+.backup-actions button,#cloud-versions button{padding:4px 10px;border:1px solid var(--line);border-radius:6px;color:var(--ink2);font-weight:500}
+.backup-actions button:first-child{color:var(--accent);background:var(--accent-soft);border-color:transparent}
+.backup-actions button:hover,#cloud-versions button:hover{color:var(--accent);border-color:var(--accent)}
+.backup-links{margin-top:10px;gap:16px}
+.backup-links button:hover{text-decoration:underline}
+#profile .profile-backup p{margin-top:6px}
+#profile input[hidden]{display:none}
+#cloud-versions:not(:empty){margin-top:10px}
+#profile #cloud-versions select{flex:1;min-width:158px;margin:0;font-size:.81rem}
+@media(max-width:420px){.backup-actions{gap:5px}.backup-actions button{font-size:.8rem;padding-inline:6px}}

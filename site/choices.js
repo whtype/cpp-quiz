@@ -64,7 +64,7 @@ function ensureTitles(){
       else reject(Error('目录加载失败'))
     }
     var timer=setTimeout(finish,12000)
-    tag.src='site/titles.js?v=3.11.0'
+    tag.src='site/titles.js?v=3.12.0'
     tag.onload=tag.onerror=finish
     document.head.appendChild(tag)
   }).finally(function(){directoryRequest=null})
