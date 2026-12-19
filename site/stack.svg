@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 210" fill="none">
+<defs>
+ <linearGradient id="face" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#51627d"/><stop offset="1" stop-color="#263347"/></linearGradient>
+ <linearGradient id="edge"><stop stop-color="#ffb678"/><stop offset=".52" stop-color="#fc7338"/><stop offset="1" stop-color="#dc431b"/></linearGradient>
+ <pattern id="grid" width="68" height="36" patternUnits="userSpaceOnUse"><path d="m0 0 68 36M0 36 68 0" stroke="#a7c3ea" stroke-opacity=".13"/></pattern>
+ <path id="plate" d="M90 86Q80 81 90 76L176 31Q185 26 194 31L280 76Q290 81 280 86L194 131Q185 136 176 131Z"/>
+ <path id="side" d="M85 81v9q0 3 5 6l86 45q9 5 18 0l86-45q5-3 5-6v-9l-100 50Z"/>
+</defs>
+<rect width="360" height="210" fill="url(#grid)"/>
+<g stroke="#879cb8" stroke-width="1.2" stroke-linejoin="round">
+<use href="#side" y="44" fill="#1f2c40"/><use href="#plate" y="44" fill="url(#face)"/>
+<use href="#side" y="22" stroke="#ff9055" fill="url(#edge)"/><use href="#plate" y="22" fill="#ff965f" stroke="#ffc18b"/>
+<use href="#side" fill="#314158"/><use href="#plate" stroke="#b8c8df" fill="url(#face)"/>
+</g>
+<g transform="matrix(.94 -.502 .94 .502 128 88)" stroke="#fff" stroke-width="9"><path d="M39 6a22 22 0 1 0 0 33"/><path d="M46 22h23m-11-12v24m18-12h23m-11-12v24" stroke-width="6"/></g>
+<path d="M42 59V45m-7 7h14m233-14V24m-7 7h14m-5 140v-12m-6 6h12" stroke="#ffa06b" stroke-width="2"/>
+<path d="m16 129 39 21 25-14m196-79 32-17 39 20M109 36 85 23 53 40" stroke="#9ab0cf" stroke-opacity=".6" stroke-dasharray="3 4"/>
+<g fill="#ffa06b"><circle cx="55" cy="150" r="3"/><circle cx="308" cy="40" r="3"/><circle cx="85" cy="23" r="2"/></g>
+</svg>

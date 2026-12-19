@@ -49,7 +49,7 @@ function saveStats(s) {
 }
 
 /** 记录一次作答 */
-function record(qid, right) {
+function record(qid, right, picked) {
   var s = getStats()
   s.answered += 1
   if (right) s.correct += 1
@@ -58,6 +58,8 @@ function record(qid, right) {
   r.t += 1
   if (right) r.c += 1
   r.last = right ? 1 : 0
+  if (!right && Array.isArray(picked)) r.wrongPick = picked.slice()
+  else delete r.wrongPick
   s.records[qid] = r
 
   if (right) {

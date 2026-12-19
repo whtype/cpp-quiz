@@ -2,7 +2,7 @@ var fs=require('fs'),vm=require('vm'),assert=require('assert')
 var memory={}
 function boot(hash,customize){
   var element={style:{},innerHTML:'',scrollTop:0,classList:{add:function(){},remove:function(){},contains:function(){return false}}}
-  var ctx={console:console,module:{exports:{}},location:{hash:hash||'',search:''},Date:Date,
+  var ctx={confirm:()=>true,console:console,module:{exports:{}},location:{hash:hash||'',search:''},Date:Date,
     localStorage:{getItem:function(k){return memory[k]||null},setItem:function(k,v){memory[k]=v},removeItem:function(k){delete memory[k]}},
     document:{hidden:false,documentElement:{className:'still'},getElementById:function(){return element},addEventListener:function(){}},
     setTimeout:function(){},clearTimeout:function(){},setInterval:function(){},addEventListener:function(){},requestAnimationFrame:function(){}}
@@ -212,6 +212,113 @@ console.log('PASS code escaping, finish confirmation, wrong-only review and exam
 async function lazyTests(){
   const settle=()=>new Promise(resolve=>setImmediate(resolve))
   memory={}
+  const directory=boot('',ctx=>{
+    const append=ctx.document.head.appendChild
+    ctx.document.head.appendChild=tag=>{ctx.requests.push(tag.src);ctx.document.head.appendChild=append;tag.onerror()}
+  })
+  directory.loadDirectory()
+  await settle()
+  assert.ok(directory.screen.innerHTML.includes('重新加载'))
+  directory.loadDirectory();directory.loadDirectory()
+  await settle()
+  assert.strictEqual(directory.requests.length,2)
+  assert.strictEqual(directory.matches.length,3021)
+  assert.ok(!directory.quiz.QUESTIONS.some(q=>q.options))
+  for(const q of require('../data/questions').QUESTIONS){
+    const [kind,title]=directory.CHOICE_TITLES[q.id]
+    assert.strictEqual(kind,q.type[0])
+    assert.ok(title&&title.length<=110)
+  }
+  directory.setFilter('course','arrays');directory.setFilter('unit','matrix')
+  assert.strictEqual(directory.matches.length,20)
+  directory.setFilter('course','stl');directory.setFilter('term','std::vector')
+  assert.ok(directory.matches.length>20)
+  directory.starRow(0);directory.setFilter('status','fav')
+  assert.strictEqual(directory.matches.length,1)
+  directory.resetDirectory();directory.setFilter('kind','multi')
+  assert.ok(directory.matches.every(r=>r.kind==='multi'))
+  directory.resetDirectory()
+  directory.setFilter('term','#1')
+  assert.strictEqual(directory.matches.length,1)
+  assert.strictEqual(directory.matches[0].q.id,'base001')
+  directory.resetDirectory();directory.setFilter('course','basics')
+  directory.setFilter('kind','single');directory.setFilter('level','1')
+  directory.fromRow(0)
+  await settle()
+  const before=Array.from(directory.cur.list,q=>q.id)
+  assert.strictEqual(before.length,10)
+  directory.toggleAuto(true)
+  const timers=new Map()
+  let n=0
+  directory.setTimeout=(fn,ms)=>{if(ms===1800)timers.set(++n,fn);return n}
+  directory.clearTimeout=id=>timers.delete(id)
+  const answer=(tab,pass)=>{
+    const q=tab.cur.list[tab.cur.idx]
+    tab.pick(pass?q.ans[0]:(q.ans[0]+1)%q.options.length)
+  }
+  answer(directory,true)
+  assert.strictEqual(timers.size,1)
+  directory.toggleAuto(false)
+  assert.strictEqual(timers.size,0)
+  directory.toggleAuto(true);directory.next();answer(directory,true)
+  const run=timers.get(n);timers.delete(n);run()
+  assert.strictEqual(directory.cur.idx,2)
+  answer(directory,false)
+  assert.strictEqual(timers.size,0)
+  directory.confirm=()=>false
+  directory.mixRound()
+  assert.strictEqual(directory.cur.idx,2,'cancel must preserve the running round')
+  directory.jumpTo(9);answer(directory,true)
+  assert.strictEqual(timers.size,0)
+  directory.next()
+  assert.strictEqual(directory.todayCount(),4)
+  assert.strictEqual(directory.MOCK_WRONG.length,7)
+  const notebook=boot('#wrong')
+  await settle()
+  const reviewIndex=notebook.MOCK_WRONG.indexOf(notebook.quiz.QUESTIONS.findIndex(q=>q.id===before[2]))
+  notebook.toggleItem(reviewIndex)
+  assert.ok(notebook.screen.innerHTML.includes('你的选择'))
+  const results=boot('#result')
+  await settle()
+  results.practiceAgain()
+  await settle()
+  assert.ok(results.cur.list.every(q=>!before.includes(q.id)&&q.type==='single'&&q.level===1&&q.course==='basics'))
+  directory.retryErrors()
+  assert.strictEqual(directory.cur.list.length,7)
+  while(!directory.cur.completed){answer(directory,true);directory.next()}
+  assert.strictEqual(directory.MOCK_WRONG.length,0)
+  assert.strictEqual(directory.todayCount(),11)
+  assert.strictEqual(directory.cur.directory.filters.course,'basics')
+  assert.ok(!directory.WebStore.getStats().records[before[2]].wrongPick)
+  directory.wx.setStorageSync('choicesToday',{date:'yesterday',count:100})
+  assert.strictEqual(directory.todayCount(),0)
+  directory.PARSE_LIST=[{...imported,q:'<b>vector</b>'}]
+  directory.importWeb();directory.showDirectory();directory.resetDirectory()
+  directory.setFilter('term','web-test')
+  assert.strictEqual(directory.matches.length,1)
+  assert.ok(directory.screen.innerHTML.includes('&lt;b&gt;vector'))
+  directory.resetDirectory();directory.setFilter('kind','multi');directory.fromRow(0)
+  await settle()
+  const multi=directory.cur.list[0]
+  directory.pick(multi.ans[0]);directory.submitMulti()
+  assert.ok(directory.vPractice().includes('漏选'))
+  assert.strictEqual(timers.size,0)
+  memory={}
+  const many=boot()
+  many.quiz.QUESTIONS.slice(0,18).forEach(q=>many.WebStore.record(q.id,false))
+  many.WebStore.record(many.quiz.QUESTIONS[17].id,false)
+  const paged=boot('#wrong')
+  await settle()
+  assert.strictEqual(paged.pageQuestions().length,15)
+  assert.strictEqual(paged.MOCK_WRONG[0],17)
+  paged.reviewPage=1;paged.render()
+  await settle()
+  assert.strictEqual(paged.pageQuestions().length,3)
+  paged.toggleItem(15);paged.removeReview(15)
+  assert.strictEqual(paged.state.openIdx,-1)
+  assert.strictEqual(paged.pageQuestions().length,2)
+  console.log('PASS choice directory, retry, filters, favorites, next group, auto-advance, day roll-over and error-only replay')
+  memory={}
   const bank=require('../data/interview-cards')
   for(const course of new Set(bank.map(q=>q.course))){
     memory={}
@@ -277,6 +384,7 @@ async function lazyTests(){
   assert.strictEqual(beginner.cur.list[0].id,'base001')
   assert.ok(beginner.cur.list.every(q=>q.level===1 && q.course==='basics'))
   assert.strictEqual(beginner.requests.length,1)
+  assert.ok(new Set(beginner.cur.list.map(q=>beginner.CppLearning.unitOf(q.id,'basics'))).size>=2)
   memory={}
   let unitTab=boot('#chapter/basics')
   assert.ok(unitTab.vLearn().includes('全部知识点 · 250 题'))

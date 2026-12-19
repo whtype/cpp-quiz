@@ -27,6 +27,8 @@ function homeStudy(){
   learnStart()
 }
 function practiceAgain(){
+  if(state.mode==='directory'){moreChoices();return}
+  if(state.mode==='wrong'||state.mode==='fav'){if(state.mode==='wrong'&&!MOCK_WRONG.length){go('home');return}state.tab=state.mode;reviewBatch();return}
   if(state.mode!=='study'){startPractice(state.mode,state.cat,cur.list.length);return}
   LEARN_FILTER.unit=cur.studyUnit||''
   LEARN_FILTER.level=cur.studyLevel;LEARN_FILTER.count=roundCount(cur.studyCount);LEARN_FILTER.course=cur.studyCourse||''
@@ -41,6 +43,17 @@ function learnStart(){
     pool.sort(function(a,b){
       return a.level-b.level || Number(!/^base[0-9]+$/.test(a.id))-Number(!/^base[0-9]+$/.test(b.id))
     })
+    // Each basics file contains two 20-question lessons. Alternate lessons
+    // and snippet/concept pairs within one file before fetching the next.
+    if(!LEARN_FILTER.unit){
+      function introOrder(q){
+        if(!/^base[0-9]+$/.test(q.id))return Infinity
+        var n=Number(q.id.slice(4))-1,local=n%20
+        var pair=[0,2,4,6,8,9,1,3,5,7][Math.floor(local/2)]
+        return Math.floor(n/40)*40+pair*4+Math.floor(n%40/20)*2+n%2
+      }
+      pool.sort(function(a,b){return a.level-b.level||introOrder(a)-introOrder(b)})
+    }
   }
   if(!LEARN_FILTER.unit && LEARN_FILTER.course!=='basics' && CppLearning.units(LEARN_FILTER.course).length){
     var general=[],code=[]
@@ -60,6 +73,7 @@ function learnStart(){
   }
   pool=CppLearning.studyRound(pool,roundCount(LEARN_FILTER.count),PREVIEW_DONE)
   if(!pool.length){flash('暂时没有题目');return}
+  if(typeof replaceRound==='function'&&!replaceRound())return
   state.mode='study';state.cat='';state.page='practice'
   cur.studyUnit=LEARN_FILTER.unit||''
   cur.studyCount=roundCount(LEARN_FILTER.count);cur.list=pool;cur.idx=0;cur.answers={};cur.resumed=false;cur.completed=false;cur.studyLevel=LEARN_FILTER.level;cur.studyCourse=LEARN_FILTER.course;cur.startedAt=Date.now();cur.finishedAt=0

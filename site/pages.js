@@ -15,7 +15,7 @@ var MOCK_ACC = 0
 
 var state = { page: 'home', mode: 'seq', cat: '', tab: 'wrong', openIdx: -1, log: '', logTone: 'dim', loading: false, srcOn: {} }
 
-var MODE_LABEL = { study: 'C++ 刷题', seq: '顺序练习', random: '随机练习', exam: '模拟考试', wrong: '错题重练', fav: '收藏练习' }
+var MODE_LABEL = { directory:'题库练习', retry:'本轮错题重练', study: 'C++ 刷题', seq: '顺序练习', random: '随机练习', exam: '模拟考试', wrong: '错题重练', fav: '收藏练习' }
 var CAT_SHORT = { syntax: '语法', algo: '算法', interview: '面试', modern: '新特性' }
 
 /* 标题：从分类进来要能看出在练哪一类，否则每个入口都写「顺序练习」会误导 */
@@ -48,6 +48,7 @@ function startPractice(mode, cat, count) {
   else if (mode === 'fav') list = MOCK_FAV.map(function (i) { return quiz.QUESTIONS[i] }).filter(Boolean)
   else list = count > 0 ? pool.slice(0, count) : pool.slice()
   if(!list.length){flash('暂无可练习的题目');return}
+  if(!replaceRound())return
   cur.list=list
   state.mode = mode; state.cat = cat
   cur.studyUnit='';cur.studyCount=0;cur.studyLevel=0;cur.studyCourse='';cur.startedAt=Date.now();cur.finishedAt=0
@@ -64,10 +65,11 @@ function pageQuestions(){
     return cur.list.slice(offset,offset+50)
   }
   if(state.page==='result')return cur.list
-  if(state.page==='wrong')return (state.tab==='wrong'?MOCK_WRONG:MOCK_FAV).map(function(i){return quiz.QUESTIONS[i]})
+  if(state.page==='wrong')return reviewSlice()
   return []
 }
 function render() {
+  cancelAuto()
   var el = document.getElementById('screen')
   var version=++viewVersion
   var waiting=state.page==='coding'?loadLabs():state.page==='interview'?loadOralRound():QuizLoader.ensure(pageQuestions())
@@ -82,7 +84,7 @@ function render() {
     return
   }
   var html = ''
-  var fn = { home: vHome, coding:vLab, learn: vLearn, interview: vInterview, practice: vPractice, exam: vPractice, bank: vBank, result: vResult, wrong: vWrong, import: vImport, books: vBooks }[state.page]
+  var fn = { home: vHome, coding:vLab, learn: vLearn, interview: vInterview, practice: vPractice, exam: vPractice, result: vResult, wrong: vWrong, import: vImport, books: vBooks }[state.page]
   html = fn ? fn() : vHome()
   mountPage(el, html)
 }
@@ -132,14 +134,24 @@ function optionsView(q,a,revealed,review){
   return h+'</div>'
 }
 function explanation(q,a){
+  if(!a)return '<section class="solution"><div class="summary-line">正确答案 <strong>'+letters(q.ans)+'</strong></div><p>'+esc(q.exp)+'</p></section>'
   var h='<section class="solution '+(a.right?'positive':'negative')+'" role="status"><div class="summary-line">'+
     '<b>'+(!a.picked.length?'未作答':a.right?'答对了':'答错了')+'</b><span>正确答案 <strong>'+letters(q.ans)+'</strong></span>'+
     (!a.right&&a.picked.length?'<span>你的选择 <strong>'+letters(a.picked)+'</strong></span>':'')+'</div>'
-  h+='<p>'+esc(q.exp)+'</p>'
-  if(q.followUp)h+='<details class="followup"><summary class="followup-title">延伸理解（选看）</summary>'+esc(q.followUp)+'</details>'
+  var detail=esc(q.exp)
+  if(/^(pick|fill)[a-z]+\d{3}$/.test(q.id))detail=detail.replace(/。([A-H]) 项/g,'。\n$1 项')
+  h+=errorDetails(q,a)+'<p>'+detail+'</p>'
+  if(q.followUp)h+='<details class="followup" ontoggle="if(this.open)cancelAuto()"><summary class="followup-title">延伸理解（选看）</summary>'+esc(q.followUp)+'</details>'
   if(q.reference && /^https:\/\//.test(q.reference.url))h+='<a class="reference-link" target="_blank" rel="noopener noreferrer" href="'+esc(q.reference.url).replace(/"/g,'&quot;')+'">参考资料 · '+esc(q.reference.title)+' ↗</a>'
   if(q.source)h+='<small>'+esc(q.source)+'</small>'
   return h+'</section>'
+}
+function standardNote(q){
+  var match=q.q.match(/（C\+\+17，已包含(?:所需头文件|头文件并使用 std 命名空间)）$/)
+  return match?match[0]:''
+}
+function reviewTitle(q,open){
+  return open?q.q:q.q.replace(standardNote(q),'')
 }
 function vPractice(){
   var exam=state.mode==='exam',q=cur.list[cur.idx]
@@ -150,10 +162,14 @@ function vPractice(){
   var h='<article class="quiz-main"><div class="quiz-heading">'+
     '<button onclick="backToSetup()">'+icon('back')+(state.mode==='study'?'选题':'返回')+'</button>'+
     '<b>'+titleOf()+'</b><button aria-label="收藏本题" aria-pressed="'+fav+'" onclick="toggleFav()">'+icon('star')+(fav?'已收藏':'收藏')+'</button></div>'
+  if(!exam)h+=practiceStrip()
   h+='<div class="question-info"><strong>'+(cur.idx+1)+' <small>/ '+cur.list.length+'</small></strong>'+
     '<span class="kind">'+TYPE_NAME[q.type]+'</span><span class="difficulty">'+LEVEL_NAME[q.level]+'</span>'+
     '<span class="elapsed">'+icon('clock')+'<span class="qm-timer">'+webTime()+'</span></span></div>'
-  h+='<h1 class="prompt">'+esc(q.q)+'</h1>'+codeBlock(q.code)
+  var standard=standardNote(q)
+  h+='<h1 class="prompt">'+esc(standard?q.q.slice(0,-standard.length):q.q)+'</h1>'
+  if(standard)h+='<p class="snippet-note">'+esc(standard.slice(1,-1).replace('，',' · '))+'</p>'
+  h+=codeBlock(q.code)
   if(multi)h+='<p class="multi-help">可选多个答案，选好后确认作答。</p>'
   h+=optionsView(q,a,revealed,false)
   if(revealed)h+=explanation(q,a)
@@ -164,6 +180,10 @@ function vPractice(){
   return h+'</div></article>'+answerSheet(false)
 }
 function backToSetup(){
+  if(state.mode==='directory'||state.mode==='retry'&&cur.directory){
+    if(cur.directory)filtersNow=Object.assign({},cur.directory.filters)
+    returnToList=true
+  }
   if(state.mode==='study'){
     LEARN_FILTER={course:cur.studyCourse,unit:cur.studyUnit||'',level:cur.studyLevel,count:roundCount(cur.studyCount)}
     go('learn')
@@ -203,7 +223,7 @@ function pick(i) {
   a.picked = [i]; a.answered = true
   a.right = a.picked.slice().sort().join() === q.ans.slice().sort().join()
   cur.answers[q.id] = a
-  render(); revealFeedback()
+  afterAnswer(a)
 }
 
 function submitMulti() {
@@ -212,7 +232,7 @@ function submitMulti() {
   if (!a || !a.picked.length || a.answered) return
   a.answered = true
   a.right = a.picked.slice().sort().join() === q.ans.slice().sort().join()
-  render(); revealFeedback()
+  afterAnswer(a)
 }
 
 function prev() {
@@ -376,53 +396,40 @@ function toggleItem(i) {
 }
 
 /* ---------------- 错题本 ---------------- */
-function vWrong() {
-  var ids = state.tab === 'wrong' ? MOCK_WRONG : MOCK_FAV
-  var list = ids.map(function (i) { return quiz.QUESTIONS[i] }).filter(Boolean)
-  var h = ''
-  h += '<div class="nav"><div class="nav-back" onclick="go(\'home\')">‹</div><div class="nav-title">复习</div></div>'
-  h += '<div class="tabs">'
-  h += '<div class="tab ' + (state.tab === 'wrong' ? 'on' : '') + '" onclick="switchTab(\'wrong\')">错题<span class="tab-n">' + MOCK_WRONG.length + '</span></div>'
-  h += '<div class="tab ' + (state.tab === 'fav' ? 'on' : '') + '" onclick="switchTab(\'fav\')">收藏<span class="tab-n">' + MOCK_FAV.length + '</span></div>'
-  h += '</div>'
-
-  if (!list.length) {
-    h += '<div class="empty"><div class="e1">0</div><div class="e2">' + (state.tab==='wrong'?'还没有错题，继续保持':'还没有收藏，答题时点星标即可收藏') + '</div></div>'
-    return h
-  }
-
-  h += '<div class="sec"><span class="t">题 目</span><span class="s">点开看解析</span></div><div class="items">'
-  list.forEach(function (q, i) {
-    var open = state.openIdx === i
-    h += '<div class="it ' + (open ? 'open' : '') + '" onclick="toggleItem(' + i + ')">'
-    h += '<div class="it-head"><span class="it-no" style="color:var(--ink3)">' + (i + 1) + '</span>'
-    h += '<span class="it-q">' + esc(q.q) + '</span></div>'
-    h += '<div style="padding:6px 0 0 26px">'
-    h += '<span class="tag">' + (CAT_NAME[q.cat] || '') + '</span>'
-    h += '<span class="tag">' + (TYPE_NAME[q.type] || '') + '</span>'
-    if (state.tab === 'wrong') h += '<span class="tag err">错 ' + WebStore.wrongTimes(q.id) + ' 次</span>'
-    h += '</div>'
-    if (open) {
-      h += '<div class="it-body">'
-      h += codeBlock(q.code)+optionsView(q,{picked:[]},true,true)
-      h += '<div class="it-exp">正确答案 '+letters(q.ans)+' · '+esc(q.exp)+'</div>'
-      h += '<div class="it-rm" onclick="event.stopPropagation();removeReview('+i+')">' + (state.tab === 'wrong' ? '已掌握，移出错题本' : '取消收藏') + '</div>'
-      h += '</div>'
-    }
-    h += '</div>'
+var reviewPage=0,reviewSize=15
+function reviewSlice(){
+  var ids=state.tab==='wrong'?MOCK_WRONG:MOCK_FAV
+  reviewPage=Math.max(0,Math.min(reviewPage,Math.ceil(ids.length/reviewSize)-1))
+  return ids.slice(reviewPage*reviewSize,(reviewPage+1)*reviewSize).map(function(i){return quiz.QUESTIONS[i]})
+}
+function turnReview(delta){
+  reviewPage+=delta;state.openIdx=-1;render();window.scrollTo(0,0)
+}
+function vWrong(){
+  var wrong=state.tab==='wrong',list=reviewSlice(),stats=WebStore.getStats()
+  var total=(wrong?MOCK_WRONG:MOCK_FAV).length,pages=Math.ceil(total/reviewSize)
+  var h='<div class="review-switch"><a href="#wrong" aria-current="'+wrong+'">错题本 <small>'+MOCK_WRONG.length+'</small></a>'+
+    '<a href="#fav" aria-current="'+!wrong+'">我的收藏 <small>'+MOCK_FAV.length+'</small></a></div>'
+  if(!total)return h+'<div class="dir-msg">'+(wrong?'还没有错题，继续保持':'还没有收藏，点击题目旁的星标即可收藏')+'<a class="btn" href="#home">去题库练习</a></div>'
+  h+='<div class="batch"><div>'+(wrong?'优先重练错得最多的题，答对后自动移出。':'优先练习做得少的收藏题。')+'</div>'+
+    '<button class="btn" onclick="reviewBatch()">'+(wrong?'重练错题':'练习收藏')+' · '+Math.min(10,total)+' 题</button></div><div class="items">'
+  list.forEach(function(q,n){
+    var i=n+reviewPage*reviewSize,open=state.openIdx===i
+    var pick=wrong&&stats.records[q.id]&&stats.records[q.id].wrongPick
+    var answer=Array.isArray(pick)?{picked:pick,right:false}:null
+    h+='<div class="it '+(open?'open':'')+'"><button class="it-head" aria-expanded="'+open+'" onclick="toggleItem('+i+')">'+
+      '<span class="it-no">'+(i+1)+'</span><span class="it-q">'+esc(reviewTitle(q,open))+'</span><span>'+(open?'−':'+')+'</span></button>'+
+      '<div class="review-tags">'+TYPE_NAME[q.type]+' · '+LEVEL_NAME[q.level]+
+      (wrong?' <span class="bad">错 '+(stats.wrongCount[q.id]||1)+' 次</span>':'')+'</div>'
+    if(open)h+='<div class="it-body">'+codeBlock(q.code)+optionsView(q,answer||{picked:[]},true,true)+explanation(q,answer)+
+      '<button class="it-rm" onclick="removeReview('+i+')">'+(wrong?'已掌握，移出错题本':'取消收藏')+'</button></div>'
+    h+='</div>'
   })
-  h += '</div>'
-
-  h += '<div class="pb"></div>'
-  h += '<div class="bb">'
-  h += '<div class="bb-ico"></div>'
-  h += '<div class="bb-main" onclick="startPractice(\'' + (state.tab === 'wrong' ? 'wrong' : 'fav') + '\')">'
-    + (state.tab === 'wrong' ? '重练错题' : '练习收藏') + '</div>'
-  h += '<div class="bb-ico" style="opacity:0">·</div></div>'
+  h+='</div>'
+  if(pages>1)h+='<div class="pager"><button '+(reviewPage?'':'disabled')+' onclick="turnReview(-1)">上一页</button>'+
+    (reviewPage+1)+' / '+pages+'<button '+(reviewPage+1===pages?'disabled':'')+' onclick="turnReview(1)">下一页</button></div>'
   return h
 }
-
-function switchTab(t) { state.tab = t; state.openIdx = -1; render() }
 
 /* ---------------- 导入 ---------------- */
 var SAMPLE = '1. 下列关于虚函数表的说法，正确的是？\nA. 每个类都有一张虚函数表\nB. 含有虚函数的类才有虚函数表，对象中存放 vptr\nC. 虚函数表在栈上分配\nD. 虚函数表每个对象一份\n答案：B\n解析：只有含虚函数的类才有 vtable，对象内只存一个指针 vptr。\n\n2. 下列哪些属于稳定排序？\nA. 归并排序\nB. 冒泡排序\nC. 快速排序\nD. 简单选择排序\n【答案】A,B'

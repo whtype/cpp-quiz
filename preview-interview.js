@@ -26,7 +26,7 @@ var oralPending={}
 function loadOralChapter(course){
   if(!oralPending[course])oralPending[course]=new Promise(function(resolve,reject){
     var script=document.createElement('script')
-    script.src='data/interview/'+course+'.js?v=3.7.0'
+    script.src='data/interview/'+course+'.js?v=3.8.0'
     script.onload=function(){
       script.remove()
       try{

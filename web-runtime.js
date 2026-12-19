@@ -6,14 +6,17 @@ function webResult(){
 }
 function webSync(){
   if(cur.list.length&&['practice','exam','result'].indexOf(state.page)>=0){
+    var attempts=0
     cur.list.forEach(function(q){
       var a=cur.answers[q.id]
       if(cur.completed&&(!a||!a.answered))a=cur.answers[q.id]={picked:[],answered:true,right:false}
       if(a&&a.answered&&!a.recorded&&(state.mode!=='exam'||cur.completed)){
-        WebStore.record(q.id,!!a.right);a.recorded=true
+        WebStore.record(q.id,!!a.right,a.picked);a.recorded=true
+        if(a.picked.length)attempts++
       }
     })
-    var snapshot={mode:state.mode,cat:state.cat,count:cur.studyCount||20,level:cur.studyLevel||0,course:cur.studyCourse||'',unit:cur.studyUnit||'',
+    if(attempts)todayCount(attempts)
+    var snapshot={mode:state.mode,directory:['directory','retry'].includes(state.mode)?cur.directory:undefined,cat:state.cat,count:cur.studyCount||20,level:cur.studyLevel||0,course:cur.studyCourse||'',unit:cur.studyUnit||'',
       list:cur.list.map(function(q){return q.id}),idx:cur.idx,answers:cur.answers,
       startedAt:cur.startedAt,finishedAt:cur.finishedAt,completed:!!cur.completed}
     var serialized=JSON.stringify(snapshot)
@@ -30,7 +33,9 @@ function webSync(){
   MOCK_ANS=quiz.QUESTIONS.filter(function(q){return PREVIEW_DONE[q.id]}).length
   MOCK_ACC=WebStore.accuracy()
   MOCK_WRONG=[];MOCK_FAV=[]
-  quiz.QUESTIONS.forEach(function(q,i){if(s.wrong.indexOf(q.id)>=0)MOCK_WRONG.push(i);if(s.fav.indexOf(q.id)>=0)MOCK_FAV.push(i)})
+  var wrong=new Set(s.wrong),fav=new Set(s.fav)
+  quiz.QUESTIONS.forEach(function(q,i){if(wrong.has(q.id))MOCK_WRONG.push(i);if(fav.has(q.id))MOCK_FAV.push(i)})
+  if(state.page==='wrong'||state.mode==='wrong'&&state.page==='result')MOCK_WRONG.sort(function(a,b){return s.wrongCount[quiz.QUESTIONS[b].id]-s.wrongCount[quiz.QUESTIONS[a].id]})
 }
 function toggleFav(){
   var q=cur.list[cur.idx];if(!q)return
@@ -39,6 +44,7 @@ function toggleFav(){
 function removeReview(index){
   var list=state.tab==='wrong'?MOCK_WRONG:MOCK_FAV,q=quiz.QUESTIONS[list[index]]
   if(!q)return
+  state.openIdx=-1
   if(state.tab==='wrong')WebStore.removeWrong(q.id);else WebStore.toggleFav(q.id)
   render()
 }
@@ -59,31 +65,23 @@ function vResult(){
   var r=webResult(),errors=r.total-r.correct,only=state.onlyErrors&&errors>0
   var h='<section class="scorecard"><div><h1>本轮完成</h1><p>答对 '+r.correct+' / '+r.total+' 题 · 用时 '+webTime()+'</p></div>'+
     '<b><span>'+r.score+'</span> 分</b></section><div class="btns"><button class="btn ghost" onclick="backToSetup()">返回'+(state.mode==='study'?'选题':'列表')+'</button>'+
-    '<button class="btn" onclick="practiceAgain()">再来一组</button></div>'
-  if(state.mode==='study'&&cur.studyCourse&&CppLearning.COURSES.some(function(c){return c.key===cur.studyCourse})){
-    h+='<section class="interview-next"><div><h2>这章能讲清楚了吗？</h2><p>用自己的话解释原理，再试着回答追问。</p></div>'+
-      '<a class="primary" href="#interview/'+cur.studyCourse+'">练本章面试题 →</a></section>'+
-      '<a class="lab-link" href="#coding/'+cur.studyCourse+'">自己写一遍 · '+CppLearning.courseLabel(cur.studyCourse)+'实战 →</a>'
-  }
+    (state.mode==='retry'?'':'<button class="btn '+(errors?'plain':'')+'" onclick="practiceAgain()">'+(state.mode==='wrong'&&!MOCK_WRONG.length?'返回题库':'再来一组')+'</button>')+
+    (errors?'<button class="btn" onclick="retryErrors()">重练错题 · '+errors+'</button>':state.mode==='retry'?'<button class="btn" onclick="continueAfterRetry()">继续刷题</button>':'')+'</div>'
   h+='<div class="review-head"><h2>逐题解析</h2><button aria-pressed="'+!only+'" onclick="filterResults(false)">全部 '+r.total+'</button>'+
     '<button '+(!errors?'disabled':'')+' aria-pressed="'+!!only+'" onclick="filterResults(true)">只看错题 '+errors+'</button></div><div class="items">'
   cur.list.forEach(function(q,i){
     var a=cur.answers[q.id]||{picked:[],right:false},open=state.openIdx===i
     if(only&&a.right)return
     h+='<div class="it '+(open?'open':'')+'"><button class="it-head" aria-expanded="'+open+'" onclick="toggleItem('+i+')">'+
-      '<span class="it-no">'+(i+1)+'</span><span class="it-q">'+esc(q.q)+'</span><span class="it-mark '+(a.right?'good':'bad')+'">'+(a.right?'✓':a.picked.length?'✕':'未答')+'</span></button>'
+      '<span class="it-no">'+(i+1)+'</span><span class="it-q">'+esc(reviewTitle(q,open))+'</span><span class="it-mark '+(a.right?'good':'bad')+'">'+(a.right?'✓':a.picked.length?'✕':'未答')+'</span></button>'
     if(open)h+='<div class="it-body">'+codeBlock(q.code)+optionsView(q,a,true,true)+explanation(q,a)+'</div>'
     h+='</div>'
   })
-  return h+'</div><a class="link" href="#wrong">查看错题本 →</a>'
-}
-function vBank(){
-  var h='<div class="nav"><div class="nav-back" onclick="go(\'home\')">‹</div><div class="nav-title">题库</div></div><div class="learn-title serif">'+quiz.QUESTIONS.length+' 道 C++ 练习题</div>'
-  h+='<div class="learn-intro">按课程章节选择，交叉知识点可出现在多个章节。</div><div class="list">'
-  CppLearning.PRACTICE_COURSES.filter(function(c){return c.key}).forEach(function(c){
-    h+='<div class="row" onclick="openCourse(\''+c.key+'\')"><div class="rt"><div class="rn">'+c.label+'</div></div><div class="rarw">'+CppLearning.select(quiz.QUESTIONS,{course:c.key}).length+' 题 ›</div></div>'
-  })
-  return h+'</div><button class="btn" onclick="go(\'import\')">导入自己的题目</button><div class="note">题目为学习练习题，非企业官方真题。个人导入的题目仅保存在当前浏览器。</div>'
+  h+='</div><a class="link" href="#wrong">查看错题本 →</a>'
+  if(state.mode==='study'&&cur.studyCourse&&CppLearning.COURSES.some(function(c){return c.key===cur.studyCourse})){
+    h+='<div class="more-links"><a href="#interview/'+cur.studyCourse+'">本章面试自测</a><a href="#coding/'+cur.studyCourse+'">本章手写实战</a></div>'
+  }
+  return h
 }
 function openCourse(key,requestedUnit){
   var unit=CppLearning.studyUnit(key,requestedUnit)
@@ -103,7 +101,7 @@ function webBoot(){
   if(p){
     var list=quiz.getByIds(p.list)
     if(list.length&&list.length===p.list.length){
-      cur={list:list,idx:Math.min(p.idx||0,list.length-1),answers:p.answers||{},resumed:!p.completed,
+      cur={list:list,directory:p.directory,idx:Math.min(p.idx||0,list.length-1),answers:p.answers||{},resumed:!p.completed,
         completed:!!p.completed,studyCount:roundCount(p.count),studyLevel:p.level,studyCourse:p.course||'',studyUnit:CppLearning.studyUnit(p.course,p.unit),startedAt:p.startedAt,finishedAt:p.finishedAt}
       state.mode=p.mode;state.cat=p.cat||''
     } // A transient catalog failure must not erase a saved cloud-only session.
