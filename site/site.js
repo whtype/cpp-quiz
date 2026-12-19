@@ -1,4 +1,12 @@
-/* Public navigation only encodes the page and an allowlisted chapter. */
+/* Public links include only allowlisted chapters and units, never progress. */
+function chapterRoute(course,unit){
+  var key=CppLearning.basicUnit(course,unit)
+  return 'chapter/'+course+(key?'/'+key:'')
+}
+function lessonName(course,unit){
+  var item=course==='basics' && CppLearning.BASIC_UNITS.find(function(u){return u[0]===unit})
+  return item?item[1]:CppLearning.courseLabel(course)
+}
 var siteBase='https://whtype.github.io/cpp-quiz/'
 var chapterList=CppLearning.PRACTICE_COURSES.filter(function(c){return c.key})
 var activePage='', activeQuestion=''
@@ -34,7 +42,7 @@ function vSimpleHome(){
   var resume=cur.list.length&&!cur.completed
   var course=resume?cur.studyCourse:LEARN_FILTER.course
   var n=resume?cur.list.length:Math.min(roundCount(LEARN_FILTER.count),CppLearning.select(quiz.QUESTIONS,LEARN_FILTER).length)
-  var headline=resume?'继续上次的练习':course?'今天练习 <em>'+CppLearning.courseLabel(course)+'</em>':'每天 '+n+' 题，练好 <em>C++</em>'
+  var headline=resume?'继续上次的练习':course?'今天练习 <em>'+lessonName(course,LEARN_FILTER.unit)+'</em>':'每天 '+n+' 题，练好 <em>C++</em>'
   var detail=resume?titleOf()+' · 第 '+(cur.idx+1)+' / '+n+' 题':
     (course?levelName(LEARN_FILTER.level)+' · 本轮 '+n+' 题':
     quiz.QUESTIONS.length+' 道选择题，12 个章节，4 个拓展专题。')
@@ -77,9 +85,19 @@ function vLearn(){
   var h='<section class="learn setup"><div class="compact-course"><label for="course-select">选择章节</label>'+
     '<select id="course-select" class="course-picker" onchange="learnCourse(this.value)">'+options+'</select></div>'
   h+='<div class="setup-title"><h2>'+CppLearning.courseLabel(f.course)+'</h2><span>本轮练习</span></div>'
+  if(f.course==='basics'){
+    h+='<label class="course-label unit-label" for="unit-picker">知识点</label>'+
+      '<select id="unit-picker" class="course-picker" onchange="learnUnit(this.value)">'+
+      '<option value="">全部知识点 · '+CppLearning.select(quiz.QUESTIONS,{course:f.course}).length+' 题</option>'
+    CppLearning.BASIC_UNITS.forEach(function(u){
+      var size=CppLearning.select(quiz.QUESTIONS,{course:f.course,unit:u[0]}).length
+      h+='<option value="'+u[0]+'" '+(f.unit===u[0]?'selected':'')+'>'+u[1]+' · '+size+' 题</option>'
+    })
+    h+='</select>'
+  }
   h+='<div class="course-label">难度</div><div class="round-choices">'
   SIMPLE_LEVELS.forEach(function(s){
-    var total=CppLearning.select(quiz.QUESTIONS,{course:f.course,level:s.key}).length
+    var total=CppLearning.select(quiz.QUESTIONS,{course:f.course,unit:f.unit,level:s.key}).length
     h+='<button aria-pressed="'+(s.key===f.level)+'" '+(total?'':'disabled')+' onclick="learnChoose(\'level\','+s.key+')">'+s.name+'<small>'+total+' 题</small></button>'
   })
   h+='</div><div class="course-label">每轮题数</div><div class="round-choices">'
@@ -129,8 +147,9 @@ function shareTarget(){
   var interview=state.page==='interview'
   if(interview)key=ORAL_STATE.course
   var course=courseExists(key)?key:''
-  var suffix=interview?'#interview'+(course?'/'+course:''):course?'#chapter/'+course:''
-  return {url:siteBase+suffix,title:(course?CppLearning.courseLabel(course)+' · ':'C++ ')+(interview?'面试自测':course?'章节练习':'刷题')}
+  var unit=state.page==='learn'?LEARN_FILTER.unit:state.page==='practice'?cur.studyUnit:''
+  var suffix=interview?'#interview'+(course?'/'+course:''):course?'#'+chapterRoute(course,unit):''
+  return {url:siteBase+suffix,title:(course?lessonName(course,unit)+' · ':'C++ ')+(interview?'面试自测':course?'章节练习':'刷题')}
 }
 function shareMarkup(){
   var t=shareTarget(), qr=qrcode(0,'M')
@@ -158,7 +177,7 @@ function copyShare(btn){
 function routeName(){
   if(state.page==='coding')return 'coding/'+state.lab
   if(state.page==='wrong')return state.tab
-  if(state.page==='learn'&&LEARN_FILTER.course)return 'chapter/'+LEARN_FILTER.course
+  if(state.page==='learn'&&LEARN_FILTER.course)return chapterRoute(LEARN_FILTER.course,LEARN_FILTER.unit)
   if(state.page==='interview'&&ORAL_STATE.course)return 'interview/'+ORAL_STATE.course
   return state.page==='practice'||state.page==='exam'?'session':state.page
 }
@@ -200,7 +219,7 @@ function routeToPage(){
     state.lab=CppLearning.COURSES.some(function(c){return c.key&&c.key===key})?key:'basics'
     render();return
   }
-  if(parts[0]==='chapter'&&courseExists(key)){openCourse(key);return}
+  if(parts[0]==='chapter'&&courseExists(key)){openCourse(key,parts[2]);return}
   if(parts[0]==='interview'){openInterview(CppLearning.COURSES.some(function(c){return c.key===key})?key:undefined);return}
   if(hash==='wrong'||hash==='fav'){state.tab=hash;state.page='wrong'}
   else if(hash==='session'&&cur.list.length&&!cur.completed)state.page=state.mode==='exam'?'exam':'practice'

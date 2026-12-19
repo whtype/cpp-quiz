@@ -21,6 +21,8 @@
 .extras .chapter>span:last-child{flex:1;display:flex;align-items:center;justify-content:space-between}
 .setup{position:sticky;top:20px;padding:26px;box-shadow:0 5px 24px #20242906}
 .compact-course{display:none}
+.setup .unit-label{display:block;margin:14px 0 8px}
+.setup #unit-picker{min-width:0;font-size:.96rem}
 .setup-title{border-bottom:1px solid var(--line);padding-bottom:18px}
 .setup-title h2{font-size:1.3rem}
 .setup-title span,.setup small,.round-info p,.setup .oral-entry{font-size:.86rem;color:var(--ink3)}

@@ -24,7 +24,12 @@ var LIST = [].concat(
   require('./language-drills.js'),
   require('./sequence-drills.js'),
   require('./object-drills.js'),
-  require('./trace.js')
+  require('./trace.js'),
+  require('./basics1.js'),
+  require('./basics2.js'),
+  require('./basics3.js'),
+  require('./basics4.js'),
+  require('./basics5.js')
 )
 
 if (typeof module !== 'undefined' && module.exports) module.exports = LIST

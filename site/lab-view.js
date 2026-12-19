@@ -3,7 +3,7 @@ function loadLabs(){
   if(window.CPP_LABS)return null
   if(!labsPending)labsPending=new Promise(function(resolve,reject){
     var script=document.createElement('script')
-    script.src='site/labs.js?v=3.2.1'
+    script.src='site/labs.js?v=3.3.0'
     script.onload=function(){script.remove();if(window.CPP_LABS)resolve();else reject(Error('练习未加载'))}
     script.onerror=function(){script.remove();reject(Error('练习未加载'))}
     document.head.appendChild(script)

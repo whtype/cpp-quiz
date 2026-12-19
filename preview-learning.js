@@ -3,6 +3,11 @@ var LEARN_FILTER = {level:1,course:'',count:20}
 var SIMPLE_LEVELS = [{key:0,name:'全部'},{key:1,name:'基础'},{key:2,name:'进阶'},{key:3,name:'挑战'}]
 var PREVIEW_DONE = {}
 function roundCount(n){return [10,20,50].indexOf(n)>=0?n:20}
+function learnUnit(value){
+  LEARN_FILTER.unit=CppLearning.basicUnit(LEARN_FILTER.course,value)
+  if(!CppLearning.select(quiz.QUESTIONS,LEARN_FILTER).length)LEARN_FILTER.level=0
+  render()
+}
 function learnChoose(field,value){
   if(field==='level'&&[0,1,2,3].indexOf(value)>=0)LEARN_FILTER.level=value
   if(field==='count')LEARN_FILTER.count=roundCount(value)
@@ -12,6 +17,7 @@ function learnCourse(value){
   if(!CppLearning.PRACTICE_COURSES.some(function(c){return c.key===value}))return
   LEARN_FILTER.course=value
   var resume=state.mode==='study'&&!cur.completed&&cur.studyCourse===value
+  LEARN_FILTER.unit=resume?cur.studyUnit||'':''
   LEARN_FILTER.level=resume?cur.studyLevel:0
   if(resume)LEARN_FILTER.count=roundCount(cur.studyCount)
   render()
@@ -22,16 +28,24 @@ function homeStudy(){
 }
 function practiceAgain(){
   if(state.mode!=='study'){startPractice(state.mode,state.cat,cur.list.length);return}
+  LEARN_FILTER.unit=cur.studyUnit||''
   LEARN_FILTER.level=cur.studyLevel;LEARN_FILTER.count=roundCount(cur.studyCount);LEARN_FILTER.course=cur.studyCourse||''
   cur.completed=true;learnStart()
 }
-function canContinueStudy(){return cur.list.length&&!cur.completed&&state.mode==='study'&&cur.studyLevel===LEARN_FILTER.level&&(cur.studyCourse||'')===LEARN_FILTER.course&&roundCount(cur.studyCount)===roundCount(LEARN_FILTER.count)}
+function canContinueStudy(){return cur.list.length&&!cur.completed&&state.mode==='study'&&(cur.studyUnit||'')===(LEARN_FILTER.unit||'')&&cur.studyLevel===LEARN_FILTER.level&&(cur.studyCourse||'')===LEARN_FILTER.course&&roundCount(cur.studyCount)===roundCount(LEARN_FILTER.count)}
 function learnStart(){
   if(canContinueStudy()){state.page='practice';render();return}
   var pool=CppLearning.select(quiz.QUESTIONS,LEARN_FILTER)
+  // Preserve least-practised priority, with simpler lessons first on ties.
+  if(LEARN_FILTER.course==='basics'){
+    pool.sort(function(a,b){
+      return a.level-b.level || Number(!/^base[0-9]+$/.test(a.id))-Number(!/^base[0-9]+$/.test(b.id))
+    })
+  }
   pool=CppLearning.studyRound(pool,roundCount(LEARN_FILTER.count),PREVIEW_DONE)
   if(!pool.length){flash('暂时没有题目');return}
   state.mode='study';state.cat='';state.page='practice'
+  cur.studyUnit=LEARN_FILTER.unit||''
   cur.studyCount=roundCount(LEARN_FILTER.count);cur.list=pool;cur.idx=0;cur.answers={};cur.resumed=false;cur.completed=false;cur.studyLevel=LEARN_FILTER.level;cur.studyCourse=LEARN_FILTER.course;cur.startedAt=Date.now();cur.finishedAt=0
   render()
 }

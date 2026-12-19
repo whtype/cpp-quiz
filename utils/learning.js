@@ -79,8 +79,37 @@
     algorithms:'1-31',engineering:'32-50',arrays:'1-2 6 8-10 12 22 27 30-31',strings:'11 23 35 42',
     stl:'1-7 20 29 43 47',memory:'34-36 49',functions:'35 37 49',concurrency:'38 48-49',exceptions:'42 44'
   })
+  // The ten sets use stable IDs base001..200, followed by the integrated exercise.
+  // Group legacy questions by ID too, so filtering never needs the question bodies.
+  var BASIC_UNITS = [
+    ['init','声明与初始化','s12'],
+    ['types','类型与字面量','s34 s84 s108 s138 i119 i177'],
+    ['math','算术与类型转换','s18 s27 s109 s115 s148 i120 i121 run101 run102'],
+    ['logic','比较与逻辑','run103'],
+    ['branch','条件分支','run105'],
+    ['loops','循环与跳转','s62'],
+    ['scope','作用域与常量','s11 s59 s78 s104 s136 s137 i09 i123'],
+    ['bits','位运算','s107 run104'],
+    ['io','输入与输出',''],
+    ['debug','排错与边界','s81 s99 i89 i117 i122 i175'],
+    ['layout','补充 · 存储与类型细节','s03 s32 s33 s43 s76 s139 s140 i03 i14 i81 i116 i118 i176 i186']
+  ]
+  var basicMap = Object.create(null)
+  BASIC_UNITS.forEach(function(unit,i){
+    if(unit[2])unit[2].split(' ').forEach(function(id){basicMap[id]=unit[0]})
+    if(i<10)for(var j=1;j<=20;j++)basicMap['base'+('00'+(20*i+j)).slice(-3)]=unit[0]
+  })
+  basicMap.base201='debug'
+  function basicUnit(course,value){
+    return course==='basics' && BASIC_UNITS.some(function(u){return u[0]===value}) ? value : ''
+  }
+  function isOutput(id){
+    if(/^run\d+$/.test(id))return true
+    if(!basicMap[id]||id.slice(0,4)!=='base')return false
+    return (Number(id.slice(4))-1)%20<12
+  }
   function belongs(q, course) {
-    if (course.key === 'trace') return /^run\d+$/.test(q.id)
+    if (course.key === 'trace') return isOutput(q.id)
     if (q.course) return q.course === course.key
     if (lessons[q.id]) return lessons[q.id].indexOf(course.key) >= 0
     return course.re.test((q.q || '') + ' ' + (q.code || ''))
@@ -135,9 +164,9 @@
   function filters(f) {
     f = f || {}
     var level = Number(f.level) || 0
-    return { level: level >= 1 && level <= 3 && Math.floor(level) === level ? level : 0, course: f.course || '', track: f.track || '', topic: f.topic || '', search: String(f.search || '').trim().slice(0,100) }
+    return { unit: basicUnit(f.course,f.unit), level: level >= 1 && level <= 3 && Math.floor(level) === level ? level : 0, course: f.course || '', track: f.track || '', topic: f.topic || '', search: String(f.search || '').trim().slice(0,100) }
   }
-  function key(f) { var x = filters(f); return [x.level,x.track,x.topic,x.search,x.course].join('|') }
+  function key(f) { var x = filters(f); return [x.level,x.track,x.topic,x.search,x.course].join('|') + (x.unit?'|'+x.unit:'') }
   function select(list, input) {
     var f = filters(input)
     var track = TRACKS.filter(function (t) { return t.key === f.track })[0]
@@ -147,6 +176,7 @@
     return list.filter(function (q) {
       if (f.level && q.level !== f.level) return false
       if (course.key && !belongs(q,course)) return false
+      if (f.unit && basicMap[q.id]!==f.unit) return false
       if (!f.topic && !track.topics.length && !needle) return true
       var d = describe(q)
       if (f.topic && d.tags.indexOf(f.topic) < 0) return false
@@ -180,7 +210,7 @@
     var x = filters(f)
     return '&level=' + x.level + '&track=' + encodeURIComponent(x.track) + '&topic=' + encodeURIComponent(x.topic) + '&search=' + encodeURIComponent(x.search) + '&course=' + encodeURIComponent(x.course)
   }
-  var api = { PRACTICE_COURSES: PRACTICE_COURSES, studyRound: studyRound, COURSES: COURSES, courseLabel: courseLabel, TOPICS: TOPICS, STAGES: STAGES, TRACKS: TRACKS, describe: describe, filters: filters, key: key, select: select, exam: exam, query: query }
+  var api = { BASIC_UNITS: BASIC_UNITS, basicUnit: basicUnit, PRACTICE_COURSES: PRACTICE_COURSES, studyRound: studyRound, COURSES: COURSES, courseLabel: courseLabel, TOPICS: TOPICS, STAGES: STAGES, TRACKS: TRACKS, describe: describe, filters: filters, key: key, select: select, exam: exam, query: query }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else root.CppLearning = api
   if (typeof window !== 'undefined') window.CppLearning = api

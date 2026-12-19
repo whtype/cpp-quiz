@@ -21,7 +21,7 @@ var CAT_SHORT = { syntax: '语法', algo: '算法', interview: '面试', modern:
 /* 标题：从分类进来要能看出在练哪一类，否则每个入口都写「顺序练习」会误导 */
 function titleOf() {
   var t = MODE_LABEL[state.mode] || '练习'
-  if(state.mode === 'study' && cur.studyCourse) return CppLearning.courseLabel(cur.studyCourse) + ' · 练习'
+  if(state.mode === 'study' && cur.studyCourse) return lessonName(cur.studyCourse,cur.studyUnit) + ' · 练习'
   if (state.cat && state.mode !== 'exam') t = (CAT_SHORT[state.cat] || '') + ' · ' + t
   return t
 }
@@ -50,7 +50,7 @@ function startPractice(mode, cat, count) {
   if(!list.length){flash('暂无可练习的题目');return}
   cur.list=list
   state.mode = mode; state.cat = cat
-  cur.studyCount=0;cur.studyLevel=0;cur.studyCourse='';cur.startedAt=Date.now();cur.finishedAt=0
+  cur.studyUnit='';cur.studyCount=0;cur.studyLevel=0;cur.studyCourse='';cur.startedAt=Date.now();cur.finishedAt=0
   cur.idx = 0; cur.answers = {}; cur.resumed = false; cur.completed = false
   state.page = mode === 'exam' ? 'exam' : 'practice'
   render()
@@ -165,7 +165,7 @@ function vPractice(){
 }
 function backToSetup(){
   if(state.mode==='study'){
-    LEARN_FILTER={course:cur.studyCourse,level:cur.studyLevel,count:roundCount(cur.studyCount)}
+    LEARN_FILTER={course:cur.studyCourse,unit:cur.studyUnit||'',level:cur.studyLevel,count:roundCount(cur.studyCount)}
     go('learn')
   }else if(state.mode==='fav'){state.page='wrong';state.tab='fav';render()}
   else go(state.mode==='wrong'?'wrong':'home')
