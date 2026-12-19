@@ -24,6 +24,7 @@ function check(id, answer, facts) {
   }
 }
 check('s03', 0, [['q', /sizeof\(char\*\)\s*==\s*8/]])
+check('s06', 2, [['options', /未定义行为/], ['exp', /不能保证/]])
 check('s15', 1, [['options', /至少 1/], ['exp', /对齐/]])
 check('s16', 0, [['q', /不能.*至少增加/], ['exp', /复用/]])
 check('s31', 0, [['q', /逸出/], ['exp', /实现定义/], ['exp', /内部.*捕获/]])

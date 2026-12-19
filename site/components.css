@@ -61,44 +61,7 @@
   .foot{text-align:center;padding:28px 0 12px;font-size:10px;letter-spacing:.5px;color:var(--ink4)}
 
   /* ---------- 答题页 ---------- */
-  .pline{height:2px;margin:0 -20px}
-  .qmeta{display:flex;align-items:baseline;padding-top:13px;background:transparent}
-  .qm-i{font-size:17px;letter-spacing:.3px}
-  .qm-t{font-size:12px;color:var(--ink4)}
-  .qm-dot{margin:0 7px;color:var(--ink4);font-size:11px}
-  .qm-t2{font-size:11px;color:var(--ink3);margin-right:7px;letter-spacing:.5px}
-  .qm-cat{font-size:10px;color:var(--ink3);letter-spacing:.5px;border:1px solid var(--line2);border-radius:2px;
-    padding:1px 5px 2px;margin-right:6px;transform:translateY(-1px)}
-  .qm-timer{margin-left:auto;font-size:12px;color:var(--ink3);font-variant-numeric:tabular-nums}
-  .qm-timer.exam{color:var(--accent)}
-  .qtext{margin-top:17px;font-size:20px;line-height:1.72;font-weight:500;letter-spacing:.2px;word-break:break-word}
-  .opts{margin-top:22px}
-  .opt{display:flex;align-items:flex-start;padding:15px 15px 15px 13px;margin-bottom:8px;background:#fff;
-    border:1px solid var(--line);border-radius:11px;cursor:pointer;transition:background .16s,border-color .16s}
-  .opt:active{background:rgba(27,25,23,.02)}
-  .ok-l{width:23px;flex-shrink:0;font-size:14px;line-height:1.5;color:var(--ink3);font-family:Georgia,serif}
-  .ot{flex:1;font-size:15px;line-height:1.6;word-break:break-word}
-  .om{width:20px;flex-shrink:0;text-align:right;font-size:13px;line-height:1.6}
-  .opt.picked{border-color:var(--accent);background:var(--accsoft)}
-  .opt.picked .ok-l{color:var(--accent)}
-  .opt.right{border-color:rgba(46,125,91,.4);background:var(--oksoft)}
-  .opt.right .ok-l{color:var(--ok)}
-  .opt.wrong{border-color:rgba(193,70,59,.38);background:var(--errsoft)}
-  .opt.wrong .ok-l{color:var(--err)}
-  .opt.dim{opacity:.4}
-  .mtip{margin:5px 2px 11px;font-size:11px;color:var(--ink3)}
-
-  .exp{margin-top:20px;background:#fff;border-radius:13px;padding:17px 16px;
-    box-shadow:0 2px 3px rgba(27,25,23,.03), 0 18px 34px -28px rgba(27,25,23,.4);
-    animation:fu .32s cubic-bezier(.22,1,.36,1) both}
   @keyframes fu{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-  .exp-head{display:flex;align-items:baseline;justify-content:space-between}
-  .exp-st{font-size:17px;font-weight:600;letter-spacing:.5px}
-  .exp-ans{font-size:15px;color:var(--ink2);letter-spacing:1px}
-  .exp-you{margin-top:4px;font-size:11.5px;color:var(--ink3)}
-  .exp-line{height:1px;background:var(--line2);margin:13px 0 11px}
-  .exp-t{font-size:13.5px;line-height:1.85;color:var(--ink2);word-break:break-word}
-
   .bb{position:sticky;bottom:0;left:0;right:0;display:flex;align-items:center;gap:8px;
     margin:0 -20px;padding:9px 20px 14px;background:linear-gradient(180deg,rgba(246,243,236,0) 0%,#F6F3EC 30%);z-index:9}
   .bb-ico{width:44px;height:44px;border-radius:50%;background:#fff;border:1px solid var(--line);

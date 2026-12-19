@@ -8,7 +8,7 @@ function boot(hash){
     setTimeout:function(){},clearTimeout:function(){},setInterval:function(){},addEventListener:function(){},requestAnimationFrame:function(){}}
   ctx.window=ctx;vm.createContext(ctx)
   var html=fs.readFileSync('index.html','utf8'),re=/<script(?: src="([^"]+)")?[^>]*>([\s\S]*?)<\/script>/g,m
-  while((m=re.exec(html)))vm.runInContext(m[1]?fs.readFileSync(m[1],'utf8'):m[2],ctx,{filename:m[1]||'inline'})
+  while((m=re.exec(html)))vm.runInContext(m[1]?fs.readFileSync(m[1].split('?')[0],'utf8'):m[2],ctx,{filename:m[1]||'inline'})
   return ctx
 }
 var b=boot();assert.ok(b.WebStore,'browser must use real storage');assert.strictEqual(b.MOCK_ANS,0)
@@ -83,3 +83,58 @@ var passiveTab=boot('#chapter/exceptions')
 backToChapter.jumpTo(5)
 passiveTab.webSync()
 assert.strictEqual(boot('#session').cur.idx,5,'closing a shared chapter in another tab must not rewind progress')
+
+memory={}
+var pickRound=boot('#chapter/arrays')
+assert.deepStrictEqual(Array.from(pickRound.quiz.QUESTIONS,q=>q.id),require('../data/questions').QUESTIONS.map(q=>q.id))
+pickRound.learnChoose('level',3)
+pickRound.learnChoose('count',10)
+pickRound.learnStart()
+assert.strictEqual(pickRound.cur.list.length,10)
+assert.ok(pickRound.cur.list.every(q=>q.level===3))
+assert.ok(pickRound.vPractice().includes('已答 0'))
+pickRound.jumpTo(3)
+var ten=boot('#chapter/arrays')
+assert.strictEqual(ten.LEARN_FILTER.count,10)
+assert.strictEqual(ten.LEARN_FILTER.level,3)
+assert.ok(ten.canContinueStudy())
+ten.learnChoose('count',50)
+assert.ok(!ten.canContinueStudy())
+ten.learnStart()
+assert.strictEqual(ten.cur.list.length,Math.min(50,ten.CppLearning.select(ten.quiz.QUESTIONS,ten.LEARN_FILTER).length))
+var ext=boot('#chapter/systems')
+assert.strictEqual(ext.LEARN_FILTER.course,'systems')
+assert.ok(!ext.vLearn().includes('openInterview('))
+var L=ten.CppLearning
+assert.deepStrictEqual(Array.from(L.studyRound([{id:'a'},{id:'b'},{id:'c'}],2,{a:4,b:1}),q=>q.id),['c','b'])
+console.log('PASS selectable challenge, round length/resume, website parity, extended topics and least-practiced rotation')
+
+memory={}
+var session=boot('#chapter/exceptions')
+session.learnChoose('level',1)
+session.learnChoose('count',10)
+session.learnStart()
+assert.ok(session.codeBlock('<tag> & "safe"').includes('&lt;tag&gt; &amp;'))
+var first=session.cur.list[0]
+assert.strictEqual(first.id,'lang001')
+session.pick(first.ans[0])
+assert.ok(session.vPractice().includes('答对了'))
+session.jumpTo(9)
+session.confirm=function(){return false}
+session.advance()
+assert.ok(!session.cur.completed)
+session.confirm=function(){return true}
+session.advance()
+session.filterResults(true)
+assert.ok(!session.vResult().includes(first.q))
+session.toggleItem(1)
+assert.ok(session.vResult().includes('未作答'))
+session.startPractice('exam')
+var examQuestion=session.cur.list[0]
+examQuestion.ans.forEach(function(index){session.pick(index)})
+if(examQuestion.type==='multi')session.submitMulti()
+assert.ok(!session.vPractice().includes('答对了'))
+assert.ok(!session.vPractice().includes('answer right'))
+assert.ok(!session.vPractice().includes('正确答案'))
+assert.strictEqual(session.WebStore.getStats().answered,10)
+console.log('PASS code escaping, finish confirmation, wrong-only review and exam answer isolation')

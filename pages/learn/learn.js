@@ -5,6 +5,7 @@ var ui = require('../../utils/ui')
 var CHOICES = [
   {key:1,name:'基础',desc:'语法、指针、类和常用容器，从这里开始。'},
   {key:2,name:'进阶',desc:'基础熟悉后，再练原理、代码分析与常见易错点。'},
+  {key:3,name:'挑战',desc:'分析边界条件与复杂场景。'},
   {key:0,name:'全部难度',desc:'混合所有难度，适合复习和查漏补缺。'}
 ]
 Page({
@@ -12,17 +13,17 @@ Page({
   onLoad:function(){
     ui.attach(this)
     var saved=store.getPref('learning',{level:1})
-    var courses=L.COURSES.map(function(c){return {key:c.key,label:c.label}})
+    var courses=L.PRACTICE_COURSES.map(function(c){return {key:c.key,label:c.label}})
     var courseIndex=0
     courses.forEach(function(c,i){if(c.key===saved.course)courseIndex=i})
-    this.setData({courses:courses,courseIndex:courseIndex,course:courses[courseIndex].key,level:[0,1,2].indexOf(saved.level)>=0?saved.level:1,track:'',topic:'',search:''})
+    this.setData({courses:courses,courseIndex:courseIndex,course:courses[courseIndex].key,level:[0,1,2,3].indexOf(saved.level)>=0?saved.level:1,track:'',topic:'',search:''})
     this.refresh()
   },
   onShow:function(){this.refresh()},
   refresh:function(){
     var d=this.data, stats=store.getStats(), list=L.select(Q.QUESTIONS,d)
     var prog=store.getProgress(), choice=CHOICES.filter(function(c){return c.key===d.level})[0]
-    this.setData({matched:list.length,description:choice.desc,done:list.filter(function(q){return stats.records[q.id]&&stats.records[q.id].t>0}).length,
+    this.setData({oral:L.COURSES.some(function(c){return c.key===d.course}),matched:list.length,description:choice.desc,done:list.filter(function(q){return stats.records[q.id]&&stats.records[q.id].t>0}).length,
       canResume:!!(store.resumable(prog)&&prog.mode==='study'&&!prog.cat&&L.key(prog)===L.key(d)),resumeIdx:prog?prog.idx+1:0})
     store.setPref('learning',{level:d.level,course:d.course})
   },
@@ -33,7 +34,7 @@ Page({
   },
   choose:function(e){
     var level=Number(e.currentTarget.dataset.value)
-    if([0,1,2].indexOf(level)<0)return
+    if([0,1,2,3].indexOf(level)<0)return
     this.setData({level:level});this.refresh()
   },
   start:function(){

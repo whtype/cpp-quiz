@@ -69,11 +69,11 @@ const CORE = [
   },
   {
     id: 's06', cat: 'syntax', type: 'single', level: 2,
-    q: '以下代码的输出是？',
+    q: '按 C++17 标准，以下代码的行为是什么？',
     code: 'class Base {\npublic:\n  ~Base() { cout << "Base"; }\n};\nclass Derived : public Base {\npublic:\n  ~Derived() { cout << "Derived"; }\n};\nBase *p = new Derived();\ndelete p;',
-    options: ['BaseDerived', 'DerivedBase', 'Base', 'Derived'],
+    options: ['BaseDerived', 'DerivedBase', '未定义行为', 'Derived'],
     ans: [2],
-    exp: '基类析构函数不是 virtual，通过基类指针 delete 派生类对象属于未定义行为，典型表现是只调用基类析构函数，派生部分资源泄漏。正确做法：把基类析构函数声明为 virtual ~Base()。'
+    exp: '基类析构函数不是 virtual，通过基类指针 delete 派生类对象属于未定义行为，不能保证调用哪个析构函数或产生任何固定输出。正确做法：把基类析构函数声明为 virtual ~Base()。'
   },
   {
     id: 's07', cat: 'syntax', type: 'multi', level: 1,
@@ -406,7 +406,7 @@ const CORE = [
     q: 'int *p = new int[10]; 之后，正确的释放方式是？',
     options: ['delete p;', 'delete[] p;', 'free(p);', 'p = nullptr; 即可'],
     ans: [1],
-    exp: 'new[] 必须配 delete[]，否则派生类型/非平凡类型的析构函数只会对首个元素调用，属于未定义行为。置 nullptr 只避免野指针，不释放内存。'
+    exp: 'new[] 分配的数组必须用 delete[] 释放。即使元素是 int，改用 delete 或 free 也会导致未定义行为。仅把 p 设为 nullptr 不会释放这块内存。'
   },
   {
     id: 'i02', cat: 'interview', type: 'multi', level: 2,

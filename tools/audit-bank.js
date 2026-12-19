@@ -24,4 +24,21 @@ authored.forEach(function(q){
   assert.ok(q.reference.title&&/^https:\/\//.test(q.reference.url),q.id+' missing reference')
 })
 console.log(JSON.stringify({total:Q.QUESTIONS.length,categories:cats,levels:levels,authored:authored.length,withCode:authored.filter(function(q){return !!q.code}).length,multi:authored.filter(function(q){return q.type==='multi'}).length,duplicatePromptAndCode:0},null,2))
-console.log('Content structure PASS; factual review and reference availability are separate checks.')
+
+var covered=new Set()
+L.PRACTICE_COURSES.slice(1).forEach(function(c){
+  var pool=L.select(Q.QUESTIONS,{course:c.key})
+  pool.forEach(function(q){covered.add(q.id)})
+  console.log(c.label,pool.length,[1,2,3].map(function(n){return pool.filter(function(q){return q.level===n}).length}))
+})
+var missing=Q.QUESTIONS.filter(function(q){return !covered.has(q.id)})
+assert.deepStrictEqual(missing.map(function(q){return q.id}),[],'missing chapter: '+missing.map(function(q){return q.id}))
+var drills=Q.QUESTIONS.filter(function(q){return /^(lang|seq|obj)\d+$/.test(q.id)})
+assert.strictEqual(drills.length,250)
+drills.forEach(function(q){
+  assert.ok(q.course && L.select([q],{course:q.course}).length===1,q.id)
+  assert.strictEqual(q.source,'原创练习',q.id)
+  assert.strictEqual(new Set(q.options).size,4,q.id)
+})
+assert.strictEqual(Q.QUESTIONS.length,1000)
+console.log('PASS all 1000 questions reachable, including 250 chapter drills. Factual review is separate.')

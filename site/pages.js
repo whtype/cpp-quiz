@@ -2,7 +2,7 @@ var quiz = window.CppQuizData || module.exports
 var adapter = CppAdapter
 var LETTERS = ['A','B','C','D','E','F','G','H']
 var TYPE_NAME = { single:'单选题', multi:'多选题', judge:'判断题' }
-var LEVEL_NAME = { 1:'入门', 2:'进阶', 3:'拔高' }
+var LEVEL_NAME = { 1:'基础', 2:'进阶', 3:'挑战' }
 var CAT_NAME = {}
 quiz.CATEGORIES.forEach(function (c) { CAT_NAME[c.key] = c.name })
 
@@ -50,7 +50,7 @@ function startPractice(mode, cat, count) {
   if(!list.length){flash('暂无可练习的题目');return}
   cur.list=list
   state.mode = mode; state.cat = cat
-  cur.studyLevel=0;cur.studyCourse='';cur.startedAt=Date.now();cur.finishedAt=0
+  cur.studyCount=0;cur.studyLevel=0;cur.studyCourse='';cur.startedAt=Date.now();cur.finishedAt=0
   cur.idx = 0; cur.answers = {}; cur.resumed = false; cur.completed = false
   state.page = mode === 'exam' ? 'exam' : 'practice'
   render()
@@ -82,83 +82,83 @@ function esc(s) {
 function vHome() { return vSimpleHome() }
 
 /* ---------------- 答题页 ---------------- */
-function vPractice() {
-  var isExam = state.mode === 'exam'
-  var q = cur.list[cur.idx]
-  if (!q) return vHome()
-  var a = cur.answers[q.id] || { picked: [], answered: false }
-  var revealed = !isExam && a.answered
-  var pct = Math.round(((cur.idx + 1) / cur.list.length) * 100)
-
-  var cls = q.options.map(function (_, i) {
-    if (revealed) return q.ans.indexOf(i) >= 0 ? 'right' : (a.picked.indexOf(i) >= 0 ? 'wrong' : 'dim')
-    return a.picked.indexOf(i) >= 0 ? 'picked' : ''
+// Tokenize raw text before escaping. Insert only known classes into the markup.
+function codeBlock(code) {
+  if (!code) return ''
+  var token=/\/\/.*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b(?:int|bool|const|static|char|void|auto|return|class|struct|unsigned|long|float|double|template|typename|if|for|else|while|try|throw|catch|noexcept|nullptr|true|false|new|delete|virtual|public|private|protected|using|override|constexpr)\b|\b\d+\b|[^]/g
+  var lines=code.split(/\r?\n/).map(function(line){
+    var html=line.replace(token,function(t){
+      var kind=t.startsWith('//')?'comment':/^["']/.test(t)?'literal':/^\d/.test(t)?'number':t.length>1?'keyword':''
+      return kind?'<span class="'+kind+'">'+esc(t)+'</span>':esc(t)
+    })
+    return '<span class="code-line">'+(html||' ')+'</span>'
   })
-
-  var h = ''
-  h += '<div class="nav"><div class="nav-back" onclick="go(\'home\')">‹</div>'
-  h += '<div class="nav-title">' + titleOf() + '</div>'
-  h += '<div class="nav-act">逐题练习</div></div>'
-
-  h += '<div class="pline" style="background:linear-gradient(to right, #1B1917 0%, #1B1917 ' + pct + '%, rgba(27,25,23,.07) ' + pct + '%, rgba(27,25,23,.07) 100%)"></div>'
-
-  if (cur.resumed && !isExam) {
-    h += '<div class="resume">'
-    h += '  <span class="resume-t">接着上次 · 第 ' + (cur.idx + 1) + ' / ' + cur.list.length + ' 题</span>'
-    h += '  <span class="resume-x" onclick="restartNow()">重新开始</span>'
-    h += '</div>'
-  }
-
-  h += '<div class="qmeta">'
-  h += '  <span class="qm-i serif">' + (cur.idx + 1) + '<span class="qm-t">/' + cur.list.length + '</span></span>'
-  h += '  <span class="qm-dot">·</span>'
-  h += '  <span class="qm-t2">' + (TYPE_NAME[q.type] || '') + '</span>'
-  h += '  <span class="qm-t2">' + (LEVEL_NAME[q.level] || '') + '</span>'
-  if (CAT_SHORT[q.cat]) h += '  <span class="qm-cat">' + CAT_SHORT[q.cat] + '</span>'
-  h += '  <span class="qm-timer ' + (isExam ? 'exam' : '') + '">' + webTime() + '</span>'
-  h += '</div>'
-
-  h += '<div class="qtext">' + esc(q.q) + '</div>'
-  h += '<div class="question-origin">'+esc((state.mode==='study'&&cur.studyCourse?CppLearning.courseLabel(cur.studyCourse):CppLearning.describe(q).labels.join(' / '))+' · '+CppLearning.describe(q).source)+'</div>'
-  if (q.code) h += '<div class="code">' + esc(q.code) + '</div>'
-
-  h += '<div class="opts">'
-  q.options.forEach(function (o, i) {
-    h += '<button type="button" class="opt ' + cls[i] + '" onclick="pick(' + i + ')">'
-    h += '  <span class="ok-l">' + LETTERS[i] + '</span>'
-    h += '  <span class="ot">' + esc(o) + '</span>'
-    if (cls[i] === 'right') h += '<span class="om" style="color:var(--ok)">✓</span>'
-    if (cls[i] === 'wrong') h += '<span class="om" style="color:var(--err)">✕</span>'
-    h += '</button>'
+  return '<div class="snippet"><span class="lang">C++</span><pre><code>'+lines.join('\n')+'</code></pre></div>'
+}
+function letters(indices){return indices.map(function(n){return LETTERS[n]}).join('、')||'未作答'}
+function optionsView(q,a,revealed,review){
+  var h='<div class="answers '+(q.type==='multi'?'multi':'')+'">'
+  q.options.forEach(function(o,i){
+    var chosen=a.picked.indexOf(i)>=0
+    var mark=revealed?(q.ans.indexOf(i)>=0?'right':chosen?'wrong':''):chosen?'picked':''
+    var tag=review?'div':'button'
+    h+='<'+tag+' class="answer '+mark+'" '+(review?'':('aria-pressed="'+chosen+'" '+(revealed?'disabled':'onclick="pick('+i+')"')))+'>'+
+      '<span class="letter">'+LETTERS[i]+'</span><span class="choice-text">'+esc(o)+'</span>'
+    if(mark)h+='<span class="verdict">'+(mark==='right'&&!chosen&&a.picked.length&&q.type==='multi'?'漏选':'')+icon(mark==='wrong'?'cross':'check')+'</span>'
+    h+='</'+tag+'>'
   })
-  h += '</div>'
-
-  if (q.type === 'multi' && !a.answered) h += '<div class="mtip">多选题 · 可选多个，选完点「确认作答」</div>'
-  if (q.type === 'multi' && !a.answered) h += '<button class="btn" onclick="submitMulti()">确认作答</button>'
-
-  if (revealed) {
-    var right = a.right
-    h += '<div class="exp">'
-    h += '  <div class="exp-head"><span class="exp-st" style="color:' + (right ? 'var(--ok)' : 'var(--err)') + '">'
-      + (right ? '答对了' : '答错了') + '</span>'
-    h += '  <span class="exp-ans serif">' + q.ans.map(function (n) { return LETTERS[n] }).join('、') + '</span></div>'
-    if (!right) h += '  <div class="exp-you">你选的是 ' + (a.picked.length ? a.picked.map(function (n) { return LETTERS[n] }).join('、') : '未作答') + '</div>'
-    h += '  <div class="exp-line"></div>'
-    h += '  <div class="exp-t">' + esc(q.exp) + '</div>'
-    if(q.followUp) h += '<details class="followup"><summary class="followup-title">延伸理解（选看）</summary><div class="exp-t">'+esc(q.followUp)+'</div></details>'
-    if(q.reference && /^https:\/\//.test(q.reference.url)) h += '<a class="reference-link" target="_blank" rel="noopener noreferrer" href="'+esc(q.reference.url).replace(/"/g,'&quot;')+'">参考资料 · '+esc(q.reference.title)+' ↗</a>'
-    h += '</div>'
+  return h+'</div>'
+}
+function explanation(q,a){
+  var h='<section class="solution '+(a.right?'positive':'negative')+'" role="status"><div class="summary-line">'+
+    '<b>'+(!a.picked.length?'未作答':a.right?'答对了':'答错了')+'</b><span>正确答案 <strong>'+letters(q.ans)+'</strong></span>'+
+    (!a.right&&a.picked.length?'<span>你的选择 <strong>'+letters(a.picked)+'</strong></span>':'')+'</div>'
+  h+='<p>'+esc(q.exp)+'</p>'
+  if(q.followUp)h+='<details class="followup"><summary class="followup-title">延伸理解（选看）</summary>'+esc(q.followUp)+'</details>'
+  if(q.reference && /^https:\/\//.test(q.reference.url))h+='<a class="reference-link" target="_blank" rel="noopener noreferrer" href="'+esc(q.reference.url).replace(/"/g,'&quot;')+'">参考资料 · '+esc(q.reference.title)+' ↗</a>'
+  if(q.source)h+='<small>'+esc(q.source)+'</small>'
+  return h+'</section>'
+}
+function vPractice(){
+  var exam=state.mode==='exam',q=cur.list[cur.idx]
+  if(!q)return vHome()
+  var a=cur.answers[q.id]||{picked:[],answered:false}
+  var revealed=!exam&&a.answered, fav=WebStore.isFav(q.id)
+  var last=cur.idx===cur.list.length-1, multi=q.type==='multi'&&!a.answered
+  var h='<article class="quiz-main"><div class="quiz-heading">'+
+    '<button onclick="backToSetup()">'+icon('back')+(state.mode==='study'?'选题':'返回')+'</button>'+
+    '<b>'+titleOf()+'</b><button aria-label="收藏本题" aria-pressed="'+fav+'" onclick="toggleFav()">'+icon('star')+(fav?'已收藏':'收藏')+'</button></div>'
+  h+='<div class="question-info"><strong>'+(cur.idx+1)+' <small>/ '+cur.list.length+'</small></strong>'+
+    '<span class="kind">'+TYPE_NAME[q.type]+'</span><span class="difficulty">'+LEVEL_NAME[q.level]+'</span>'+
+    '<span class="elapsed">'+icon('clock')+'<span class="qm-timer">'+webTime()+'</span></span></div>'
+  h+='<h1 class="prompt">'+esc(q.q)+'</h1>'+codeBlock(q.code)
+  if(multi)h+='<p class="multi-help">可选多个答案，选好后确认作答。</p>'
+  h+=optionsView(q,a,revealed,false)
+  if(revealed)h+=explanation(q,a)
+  h+='<div class="quiz-controls"><button class="previous" '+(cur.idx?'':'disabled')+' onclick="prev()">上一题</button>'+
+    '<button class="sheet-link" onclick="showSheet()">'+icon('arrays')+'答题卡</button>'
+  if(multi&&a.picked.length)h+='<button class="primary" onclick="submitMulti()">确认作答</button>'
+  else h+='<button class="primary" onclick="advance()">'+(last?'交卷':a.answered?'下一题':'跳过')+'</button>'
+  return h+'</div></article>'+answerSheet(false)
+}
+function backToSetup(){
+  if(state.mode==='study'){
+    LEARN_FILTER={course:cur.studyCourse,level:cur.studyLevel,count:roundCount(cur.studyCount)}
+    go('learn')
+  }else if(state.mode==='fav'){state.page='wrong';state.tab='fav';render()}
+  else go(state.mode==='wrong'?'wrong':'home')
+}
+function advance(){
+  if(cur.idx===cur.list.length-1){
+    var missing=cur.list.filter(function(q){return !cur.answers[q.id]||!cur.answers[q.id].answered})
+    if(missing.length&&!window.confirm('还有 '+missing.length+' 题未答，交卷后将计为错题。确定交卷吗？'))return
   }
-
-  h += '<div class="pad-b"></div>'
-
-  var last = cur.idx === cur.list.length - 1
-  h += '<div class="bb">'
-  h += '  <button aria-label="上一题" class="bb-ico ' + (cur.idx === 0 ? 'off' : '') + '" onclick="prev()">‹</button>'
-  h += '  <button class="bb-main" onclick="next()">' + (last ? (isExam ? '交卷' : '完成') : (a.answered ? '下一题' : '跳过')) + '</button>'
-  h += '  <button aria-label="收藏本题" aria-pressed="'+WebStore.isFav(q.id)+'" class="bb-ico" onclick="toggleFav()">'+(WebStore.isFav(q.id)?'★':'☆')+'</button>'
-  h += '</div>'
-  return '<div class="quiz-main">'+h+'</div>'+answerSheet()
+  next()
+}
+function revealFeedback(){
+  if(state.mode==='exam'||!document.querySelector)return
+  var box=document.querySelector('.solution')
+  if(box&&box.getBoundingClientRect().bottom>window.innerHeight-80)box.scrollIntoView({block:'nearest'})
 }
 
 function restartNow() {
@@ -181,7 +181,7 @@ function pick(i) {
   a.picked = [i]; a.answered = true
   a.right = a.picked.slice().sort().join() === q.ans.slice().sort().join()
   cur.answers[q.id] = a
-  render()
+  render(); revealFeedback()
 }
 
 function submitMulti() {
@@ -190,7 +190,7 @@ function submitMulti() {
   if (!a || !a.picked.length || a.answered) return
   a.answered = true
   a.right = a.picked.slice().sort().join() === q.ans.slice().sort().join()
-  render()
+  render(); revealFeedback()
 }
 
 function prev() {
@@ -200,7 +200,7 @@ function prev() {
 
 function next() {
   /* v2.6：未作答不再拦着，直接前进（跳过的题最后按错算） */
-  if (cur.idx >= cur.list.length - 1) { cur.completed = true; cur.finishedAt=Date.now(); if(state.mode === 'study')cur.list.forEach(function(q){PREVIEW_DONE[q.id]=true}); state.page = 'result'; render(); return }
+  if (cur.idx >= cur.list.length - 1) { cur.completed = true; cur.finishedAt=Date.now(); state.onlyErrors=false; state.openIdx=-1; state.page = 'result'; render(); return }
   cur.idx++; render()
 }
 
@@ -382,10 +382,8 @@ function vWrong() {
     h += '</div>'
     if (open) {
       h += '<div class="it-body">'
-      if (q.code) h += '<div class="code">' + esc(q.code) + '</div>'
-      h += '<div class="it-l"><span class="k">正确答案</span><span class="v serif" style="color:var(--ok)">'
-        + q.ans.map(function (n) { return LETTERS[n] }).join('、') + '</span></div>'
-      h += '<div class="it-exp">' + esc(q.exp) + '</div>'
+      h += codeBlock(q.code)+optionsView(q,{picked:[]},true,true)
+      h += '<div class="it-exp">正确答案 '+letters(q.ans)+' · '+esc(q.exp)+'</div>'
       h += '<div class="it-rm" onclick="event.stopPropagation();removeReview('+i+')">' + (state.tab === 'wrong' ? '已掌握，移出错题本' : '取消收藏') + '</div>'
       h += '</div>'
     }

@@ -255,8 +255,8 @@ Page({
     var p = store.getProgress()
     var canResume = store.resumable(p) && p.mode === 'study' && !p.cat && !p.track && !p.topic && !p.search
     var saved = store.getPref('learning', {level:1})
-    var level = canResume ? p.level : ([0,1,2].indexOf(saved.level) >= 0 ? saved.level : 1)
-    wx.navigateTo({url:'/pages/practice/practice?mode=study&count='+(canResume?p.count:20)+(canResume?'':'&restart=1')+L.query({level:level,course:canResume?p.course:(L.COURSES.some(function(c){return c.key===saved.course})?saved.course:'')})})
+    var level = canResume ? p.level : ([0,1,2,3].indexOf(saved.level) >= 0 ? saved.level : 1)
+    wx.navigateTo({url:'/pages/practice/practice?mode=study&count='+(canResume?p.count:20)+(canResume?'':'&restart=1')+L.query({level:level,course:canResume?p.course:(L.PRACTICE_COURSES.some(function(c){return c.key===saved.course})?saved.course:'')})})
   },
 
   goSaved: function () {

@@ -1,8 +1,16 @@
 /* Public navigation only encodes the page and an allowlisted chapter. */
 var siteBase='https://whtype.github.io/cpp-quiz/'
-var chapterList=CppLearning.COURSES.filter(function(c){return c.key})
+var chapterList=CppLearning.PRACTICE_COURSES.filter(function(c){return c.key})
 var activePage='', activeQuestion=''
 var paths={
+  algorithms:'M9 3h6v6H9zM2 15h6v6H2zM16 15h6v6h-6zM12 9v3m-7 3v-3h14v3',
+  systems:'M3 4h18v13H3zM8 21h8m-4 0v-4',
+  network:'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M3 12h18M12 3q-8 9 0 18 8-9 0-18',
+  engineering:'M3 4h18v16H3zM7 9l3 3-3 3m6 0h4',
+  star:'m12 2 3 6.5 7 1-5 5 1.2 7-6.2-3.4-6.2 3.4 1.2-7-5-5 7-1Z',
+  back:'M19 12H5m6-6-6 6 6 6',
+  clock:'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M12 7v5l3 2',
+  check:'M5 12l5 5 9-10', cross:'M6 6l12 12M6 18 18 6',
   basics:'M8 6 2 12l6 6m8-12 6 6-6 6M14 3l-4 18',
   arrays:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
   strings:'M4 7V4h16v3M12 4v16m-4 0h8',
@@ -20,21 +28,22 @@ function icon(key){
   return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[key]+'"/></svg>'
 }
 function courseExists(key){return chapterList.some(function(c){return c.key===key})}
-function levelName(n){return n===1?'基础难度':n===2?'进阶难度':'全部难度'}
+function levelName(n){return n===1?'基础难度':n===2?'进阶难度':n===3?'挑战难度':'全部难度'}
 function vSimpleHome(){
   var resume=cur.list.length&&!cur.completed
   var course=resume?cur.studyCourse:LEARN_FILTER.course
-  var n=resume?cur.list.length:Math.min(20,CppLearning.select(quiz.QUESTIONS,LEARN_FILTER).length)
-  var headline=resume?'继续上次的练习':course?'今天练习 <em>'+CppLearning.courseLabel(course)+'</em>':'每天 20 题，练好 <em>C++</em>'
+  var n=resume?cur.list.length:Math.min(roundCount(LEARN_FILTER.count),CppLearning.select(quiz.QUESTIONS,LEARN_FILTER).length)
+  var headline=resume?'继续上次的练习':course?'今天练习 <em>'+CppLearning.courseLabel(course)+'</em>':'每天 '+n+' 题，练好 <em>C++</em>'
   var detail=resume?titleOf()+' · 第 '+(cur.idx+1)+' / '+n+' 题':
     (course?levelName(LEARN_FILTER.level)+' · 本轮 '+n+' 题':
-    quiz.QUESTIONS.length+' 道练习题，覆盖 12 个章节，每题都有解析。')
+    quiz.QUESTIONS.length+' 道选择题，12 个章节，4 个拓展专题。')
   var h='<section class="banner"><div class="banner-copy"><h1>'+headline+'</h1><p>'+detail+'</p>'
   h+='<div class="actions"><button class="primary" onclick="startToday()"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3.6Q5 2 6.5 2.9l10 6.1q1.6 1 0 2l-10 6.1Q5 18 5 16.4Z"/></svg>'+(resume?'继续刷题':'开始刷题')+'</button>'
   h+='<a class="secondary" href="#learn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>自选练习</a></div></div>'
   h+='<img class="desk" src="site/desk.svg" alt="" fetchpriority="high"></section>'
   h+='<section class="chapters"><div class="section-title"><h2>章节练习</h2><div class="progress-info">已练 <b>'+MOCK_ANS+'</b> / '+quiz.QUESTIONS.length+' 题 <i></i> 正确率 <b>'+(MOCK_ANS?MOCK_ACC+'%':'—')+'</b></div></div><div class="chapter-grid">'
-  chapterList.forEach(function(c){
+  chapterList.forEach(function(c,i){
+    if(i===CppLearning.COURSES.length-1)h+='</div><div class="section-title"><h2>拓展练习</h2></div><div class="chapter-grid">'
     var list=CppLearning.select(quiz.QUESTIONS,{course:c.key}), done=list.filter(function(q){return PREVIEW_DONE[q.id]}).length
     h+='<a class="chapter" href="#chapter/'+c.key+'"><span class="topic-icon">'+icon(c.key)+'</span><span><strong>'+c.label+'</strong><small>'+(done?'已练 '+done+' / ':'')+list.length+' 题</small></span></a>'
   })
@@ -46,29 +55,70 @@ function startToday(){
   homeStudy()
 }
 function vLearn(){
-  var count=CppLearning.select(quiz.QUESTIONS,LEARN_FILTER).length
-  var h='<div class="learn"><h1>自选练习</h1><label class="course-label" for="course-select">练习章节</label><select id="course-select" class="course-picker" onchange="learnCourse(this.value)">'
-  CppLearning.COURSES.forEach(function(c){h+='<option value="'+c.key+'" '+(LEARN_FILTER.course===c.key?'selected':'')+'>'+c.label+'</option>'})
-  h+='</select><div class="course-label">练习难度</div><div class="simple-choices">'
-  SIMPLE_LEVELS.forEach(function(s){
-    var total=CppLearning.select(quiz.QUESTIONS,{course:LEARN_FILTER.course,level:s.key}).length
-    var chosen=LEARN_FILTER.level===s.key
-    h+='<button class="simple-choice '+(chosen?'selected':'')+'" aria-pressed="'+chosen+'" '+(total?'':'disabled')+' onclick="learnChoose(\'level\','+s.key+')">'+s.name+'<small>'+(total?total+' 题':'暂无题目')+'</small></button>'
+  var f=LEARN_FILTER, resume=canContinueStudy()
+  var pool=CppLearning.select(quiz.QUESTIONS,f)
+  var fresh=pool.filter(function(q){return !PREVIEW_DONE[q.id]}).length
+  var count=resume?cur.list.length:Math.min(pool.length,roundCount(f.count))
+  var choices='', options=''
+  var tabs=CppLearning.PRACTICE_COURSES.map(function(c,i){
+    var size=CppLearning.select(quiz.QUESTIONS,{course:c.key}).length
+    var selected=c.key===f.course
+    options+='<option value="'+c.key+'" '+(selected?'selected':'')+'>'+c.label+' · '+size+' 题</option>'
+    return '<button class="chapter" aria-pressed="'+selected+'" onclick="learnCourse(\''+c.key+'\')">'+
+      (i?'<span class="topic-icon">'+icon(c.key)+'</span>':'')+
+      '<span><strong>'+c.label+'</strong><small>'+size+' 题</small></span></button>'
   })
-  h+='</div><p class="learn-summary">本轮 '+Math.min(count,20)+' 题，优先练习未做过的题。</p><button class="btn" '+(!count?'disabled':'')+' onclick="learnStart()">'+(canContinueStudy()?'继续上次 · 第 '+(cur.idx+1)+' 题':'开始刷题')+'</button>'
-  return h+'<button class="btn ghost" onclick="openInterview(LEARN_FILTER.course)">练习面试问答</button></div>'
+  var end=CppLearning.COURSES.length
+  choices='<section class="catalog"><div class="catalog-head"><h1>选择章节</h1>'+tabs[0]+'</div>'+
+    '<div class="chapter-grid">'+tabs.slice(1,end).join('')+'</div><h2>拓展练习</h2>'+
+    '<div class="chapter-grid extras">'+tabs.slice(end).join('')+'</div></section>'
+  var h='<section class="learn setup"><div class="compact-course"><label for="course-select">选择章节</label>'+
+    '<select id="course-select" class="course-picker" onchange="learnCourse(this.value)">'+options+'</select></div>'
+  h+='<div class="setup-title"><h2>'+CppLearning.courseLabel(f.course)+'</h2><span>本轮练习</span></div>'
+  h+='<div class="course-label">难度</div><div class="round-choices">'
+  SIMPLE_LEVELS.forEach(function(s){
+    var total=CppLearning.select(quiz.QUESTIONS,{course:f.course,level:s.key}).length
+    h+='<button aria-pressed="'+(s.key===f.level)+'" '+(total?'':'disabled')+' onclick="learnChoose(\'level\','+s.key+')">'+s.name+'<small>'+total+' 题</small></button>'
+  })
+  h+='</div><div class="course-label">每轮题数</div><div class="round-choices">'
+  ;[10,20,50].forEach(function(n){
+    h+='<button aria-pressed="'+(n===roundCount(f.count))+'" onclick="learnChoose(\'count\','+n+')">'+n+' 题</button>'
+  })
+  h+='</div><div class="round-info" aria-live="polite"><b>共 '+pool.length+' 题</b> · 未练 '+fresh+' 题<p>'+
+    (resume?'已保存进度，继续第 '+(cur.idx+1)+' 题。':(count<roundCount(f.count)?'本轮实际 '+count+' 题。':'')+(fresh?'优先出未练题，再补练习次数少的题。':'本轮优先复习练习次数少的题。'))+'</p></div>'
+  h+='<button class="btn" '+(!count?'disabled':'')+' onclick="learnStart()">'+(resume?'继续练习 · 第 '+(cur.idx+1)+' / '+count+' 题':'开始刷题 · '+count+' 题')+'</button>'
+  if(CppLearning.COURSES.some(function(c){return c.key===f.course}))h+='<button class="oral-entry" onclick="openInterview(LEARN_FILTER.course)">练习面试问答 →</button>'
+  return choices+h+'</section>'
 }
-function answerSheet(){
-  var answered=0
+function answerSheet(mobile){
+  var answered=0,correct=0,exam=state.mode==='exam'
   var items=cur.list.map(function(q,i){
     var a=cur.answers[q.id],done=a&&a.answered
-    if(done)answered++
-    var mark=done?(state.mode==='exam'?'done':a.right?'correct':'incorrect'):''
-    return '<button class="'+mark+'" aria-label="第 '+(i+1)+' 题" '+(i===cur.idx?'aria-current="step"':'')+' onclick="jumpTo('+i+')">'+(i+1)+'</button>'
+    if(done){answered++;if(a.right)correct++}
+    var mark=done?(exam?'done':a.right?'correct':'incorrect'):''
+    var label=done?(exam?'已答':a.right?'正确':'错误'):'未答'
+    return '<button class="'+mark+'" aria-label="第 '+(i+1)+' 题，'+label+'" '+(i===cur.idx?'aria-current="step"':'')+' onclick="jumpTo('+i+')">'+(i+1)+'</button>'
   })
-  return '<aside class="answer-sheet"><h2>答题卡 <small>已答 '+answered+' / '+items.length+'</small></h2><div>'+items.join('')+'</div><p>可点题号跳转，交卷时未答题按错题计。</p></aside>'
+  var pct=100*answered/items.length
+  return '<aside class="answer-sheet"><h2>答题卡 <small>已答 '+answered+' / '+items.length+'</small>'+
+    (mobile?'<button class="close-sheet" aria-label="关闭" onclick="this.closest(\'dialog\').close()">×</button>':'')+'</h2>'+
+    '<progress value="'+answered+'" max="'+items.length+'">'+Math.round(pct)+'%</progress>'+
+    '<div class="numbers">'+items.join('')+'</div><section class="legend">'+
+    (exam?'<span class="answered">已答 '+answered+'</span>':'<span class="good">正确 '+correct+'</span><span class="bad">错误 '+(answered-correct)+'</span>')+
+    '<span>未答 '+(items.length-answered)+'</span></section><p>点击题号跳转，交卷时未答题计错。</p>'+
+    (mobile?'':'<section class="shortcuts"><kbd>A</kbd> – <kbd>D</kbd> 选答案　<kbd>↵</kbd> 确认或下一题</section>')+'</aside>'
 }
-function jumpTo(i){if(cur.list[i]){cur.idx=i;render()}}
+function showSheet(){
+  var dialog=document.getElementById('mobile-sheet')
+  dialog.innerHTML=answerSheet(true)
+  dialog.showModal()
+  dialog.querySelector('[aria-current]').focus()
+}
+function jumpTo(i){
+  var dialog=document.getElementById('mobile-sheet')
+  if(dialog.open)dialog.close()
+  if(cur.list[i]){cur.idx=i;render()}
+}
 function copyBooks(){copyText(window.BOOK_DATA.BOOKS.map(function(b){return b.title+' · '+b.author}).join('\n'),'书单已复制')}
 function shareTarget(){
   var key=state.page==='learn'?LEARN_FILTER.course:state.page==='practice'&&state.mode==='study'?cur.studyCourse:''
@@ -119,8 +169,13 @@ function mountPage(el,html){
   el.className='wrap page-'+page
   el.innerHTML=html
   if(document.querySelectorAll){
+    var activeNumber=el.querySelector('.numbers [aria-current]')
+    if(activeNumber){
+      var grid=activeNumber.parentElement
+      grid.scrollTop=activeNumber.offsetTop-grid.offsetTop-(grid.clientHeight-activeNumber.clientHeight)/2
+    }
     document.querySelectorAll('.toolbar nav a').forEach(function(a){
-      if(a.hash==='#'+route.split('/')[0])a.setAttribute('aria-current','page')
+      if(a.hash==='#'+(route.indexOf('chapter/')===0?'learn':route.split('/')[0]))a.setAttribute('aria-current','page')
       else a.removeAttribute('aria-current')
     })
     document.getElementById('storage-status').textContent=webStorageFailed?'浏览器无法保存记录，请检查存储权限':'学习记录保存在当前浏览器'
@@ -132,9 +187,11 @@ function mountPage(el,html){
 function routeToPage(){
   var hash=location.hash.slice(1),parts=hash.split('/'),key=parts[1]
   closeBook()
+  var sheet=document.getElementById('mobile-sheet')
+  if(sheet.open)sheet.close()
   state.openIdx=-1
   if(parts[0]==='chapter'&&courseExists(key)){openCourse(key);return}
-  if(parts[0]==='interview'){openInterview(courseExists(key)?key:undefined);return}
+  if(parts[0]==='interview'){openInterview(CppLearning.COURSES.some(function(c){return c.key===key})?key:undefined);return}
   if(hash==='wrong'||hash==='fav'){state.tab=hash;state.page='wrong'}
   else if(hash==='session'&&cur.list.length&&!cur.completed)state.page=state.mode==='exam'?'exam':'practice'
   else if(hash==='result'&&cur.completed)state.page='result'
@@ -152,6 +209,17 @@ function routeToPage(){
 window.addEventListener('hashchange',routeToPage)
 document.addEventListener('keydown',function(e){
   if(e.key==='Escape')closeBook()
+  if(!['exam','practice'].includes(state.page)||e.repeat||e.altKey||e.ctrlKey||e.metaKey||
+    document.querySelector('dialog[open]')||e.target.closest('input,textarea,select,[contenteditable]'))return
+  var key=e.key.toUpperCase(),q=cur.list[cur.idx],a=cur.answers[q.id]
+  if(/^[A-H1-8]$/.test(key)){
+    e.preventDefault()
+    pick(Number(key)?Number(key)-1:LETTERS.indexOf(key))
+  }else if(key==='ENTER'&&!e.target.closest('button,a,summary')){
+    e.preventDefault()
+    if(a&&a.answered)advance()
+    else if(q.type==='multi')submitMulti()
+  }
 })
 setInterval(function(){
   if(state.page==='practice'||state.page==='exam'){

@@ -17,9 +17,80 @@
     {key:'modern',label:'现代 C++',re:/C\+\+\s*(?:11|14|17|20|23)|移动语义|右值|结构化绑定|协程|\b(?:auto|constexpr|nullptr|lambda|optional|variant|concept|string_view|std::move|std::forward)\b/},
     {key:'concurrency',label:'多线程',re:/线程|并发|原子|互斥|死锁|数据竞争|\b(?:thread|mutex|atomic|lock_guard|unique_lock|condition_variable|future|async|memory_order\w*)\b/}
   ]
+  var PRACTICE_COURSES = COURSES.concat([
+    {key:'algorithms',label:'数据结构与算法',re:/算法|排序|二叉树|链表|动态规划/},
+    {key:'systems',label:'操作系统',re:/进程|系统调用|虚拟内存|Linux/},
+    {key:'network',label:'网络与数据库',re:/网络|TCP|HTTP|UDP|数据库|SQL/},
+    {key:'engineering',label:'编译与工程',re:/编译|链接|调试|测试|设计模式/}
+  ])
+  // Stable IDs for the original bank. A question may teach more than one lesson.
+  // Only unclassified imports fall back to prompt/code keyword matching.
+  var lessons = Object.create(null)
+  function assign(prefix, rules) {
+    var width = prefix.length === 1 ? 2 : 3
+    Object.keys(rules).forEach(function(course) {
+      rules[course].split(' ').forEach(function(range) {
+        var ends = range.split('-')
+        for (var i = +ends[0]; i <= +(ends[1] || ends[0]); i++) {
+          var id = prefix + ('000' + i).slice(-Math.max(width, String(i).length))
+          if (!lessons[id]) lessons[id] = []
+          lessons[id].push(course)
+        }
+      })
+    })
+  }
+  assign('s', {
+    basics:'3 11-12 18 27 32-34 43 59 62 76 78 81 84 99 104 107-109 115 136-140 148',
+    arrays:'1 52 72 100 105-106 116-117 169 184', strings:'21 74 98 106 157 185',
+    functions:'14 19 43-47 59 73 81-82 97 100 104-105 112 118 120-122 143 147 198-200',
+    pointers:'1-4 12 26 28-29 61 66 72-74 97 100 102-103 105 111-112 117-118 124 136',
+    objects:'6-7 15-16 22-26 29 37-45 67-69 71 79 83 101 113-114 123-132 135 141-147 150',
+    memory:'5-6 10 29 55-56 70 77 97 110-111 131-133 140 165-169',
+    stl:'8-9 20 48-54 80 85-87 149 151-156 158-164 184 190-194',
+    templates:'17 57-58 60 65 88-90 170-175 189 195-197',
+    exceptions:'30-31 75 93 134 176-177',
+    modern:'13 34 46 58-69 74 76 78 82 84 88-93 96 138 159 175 184-190 195-197 199-200',
+    concurrency:'133', engineering:'35-36 94-95 119 170 178-183'
+  })
+  assign('i', {
+    basics:'3 9 14 81 89 116-123 175-177 186', arrays:'1 5 94 113 133 192', strings:'144 178',
+    functions:'12 22 122 128 132 144 191', pointers:'5 10 18 130 176 191',
+    objects:'2-4 17-19 82 84 98-109 130-131 142-143 147-148',
+    memory:'1-3 10-11 15 21 75-76 90 99 110-116 141 149-150 184 191 199',
+    stl:'13 20 23 88 145 197', templates:'147', exceptions:'184-185',
+    modern:'11-12 77 83 87-88 128-129 131-132 146 152 175 192',
+    concurrency:'6 8 34-35 78 83 129 135-138 141 187-188 198',
+    systems:'6 25-33 36-39 151-163', network:'7 24 40-69 80 164-173 179',
+    engineering:'16 70-74 76 79 85-86 91-97 123-127 130 134 139-140 150 174 180-183 189-190 193-196 199-200'
+  })
+  assign('a', {
+    algorithms:'1-200', stl:'18',
+    arrays:'16 22 51-52 59 72-73 84-85 131 136-138 140 153 171 196 199',
+    strings:'17 47 56 89-90 141-142 152 172-174 191'
+  })
+  assign('mi', {
+    modern:'1-50', objects:'7 9-11 20 23-27 46 48-49', memory:'1-2 11 18 23-24 27 36 43-44 48',
+    pointers:'3-4 18 28 40-41', strings:'12 35 46', functions:'3 8 13 15 17-19 21 35 41 46',
+    exceptions:'22 24 31 49', templates:'13 16-17 28-30 34 39-40 45 47 50', engineering:'37', stl:'22 42 50'
+  })
+  assign('si', {concurrency:'1-20 43 46-47',exceptions:'17',systems:'21-30',network:'31-40 42-45',engineering:'24-25 29 41 46-50'})
+  assign('ai', {
+    algorithms:'1-31',engineering:'32-50',arrays:'1-2 6 8-10 12 22 27 30-31',strings:'11 23 35 42',
+    stl:'1-7 20 29 43 47',memory:'34-36 49',functions:'35 37 49',concurrency:'38 48-49',exceptions:'42 44'
+  })
+  function belongs(q, course) {
+    if (q.course) return q.course === course.key
+    if (lessons[q.id]) return lessons[q.id].indexOf(course.key) >= 0
+    return course.re.test((q.q || '') + ' ' + (q.code || ''))
+  }
   function courseLabel(key) {
-    var course = COURSES.filter(function(c) { return c.key === (key || '') })[0]
+    var course = PRACTICE_COURSES.filter(function(c) { return c.key === (key || '') })[0]
     return course ? course.label : '未知章节'
+  }
+  function studyRound(pool, count, attempts) {
+    return pool.slice().sort(function(a,b) {
+      return (attempts[a.id] || 0) - (attempts[b.id] || 0)
+    }).slice(0,count || pool.length)
   }
   var TOPICS = [
     { key: 'lifetime', name: '内存与对象', hint: '指针、RAII、生命周期', re: /指针|引用|内存|构造|析构|生命周期|RAII|new |delete|拷贝|移动|虚函数|多态|继承|对象/ },
@@ -68,12 +139,13 @@
   function select(list, input) {
     var f = filters(input)
     var track = TRACKS.filter(function (t) { return t.key === f.track })[0]
-    var course = COURSES.filter(function(c) { return c.key === f.course })[0]
+    var course = PRACTICE_COURSES.filter(function(c) { return c.key === f.course })[0]
     if (!track || !course) return []
     var needle = f.search.toLowerCase()
     return list.filter(function (q) {
       if (f.level && q.level !== f.level) return false
-      if (course.key && !course.re.test((q.q || '') + ' ' + (q.code || ''))) return false
+      if (course.key && !belongs(q,course)) return false
+      if (!f.topic && !track.topics.length && !needle) return true
       var d = describe(q)
       if (f.topic && d.tags.indexOf(f.topic) < 0) return false
       if (track.topics.length && !track.topics.some(function (t) { return d.tags.indexOf(t) >= 0 })) return false
@@ -106,7 +178,7 @@
     var x = filters(f)
     return '&level=' + x.level + '&track=' + encodeURIComponent(x.track) + '&topic=' + encodeURIComponent(x.topic) + '&search=' + encodeURIComponent(x.search) + '&course=' + encodeURIComponent(x.course)
   }
-  var api = { COURSES: COURSES, courseLabel: courseLabel, TOPICS: TOPICS, STAGES: STAGES, TRACKS: TRACKS, describe: describe, filters: filters, key: key, select: select, exam: exam, query: query }
+  var api = { PRACTICE_COURSES: PRACTICE_COURSES, studyRound: studyRound, COURSES: COURSES, courseLabel: courseLabel, TOPICS: TOPICS, STAGES: STAGES, TRACKS: TRACKS, describe: describe, filters: filters, key: key, select: select, exam: exam, query: query }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else root.CppLearning = api
   if (typeof window !== 'undefined') window.CppLearning = api

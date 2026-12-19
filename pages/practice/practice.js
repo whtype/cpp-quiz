@@ -235,9 +235,9 @@ Page({
     var pool = L.select(Q.filterByCat(cat), this.data)
     if (mode === 'study') {
       var records = store.getStats().records
-      var fresh = pool.filter(function(q) { return !records[q.id] || !records[q.id].t })
-      var seen = pool.filter(function(q) { return records[q.id] && records[q.id].t })
-      pool = fresh.concat(seen)
+      var attempts = {}
+      pool.forEach(function(q) { if (records[q.id]) attempts[q.id] = records[q.id].t })
+      return L.studyRound(pool, n, attempts)
     }
     if (mode === 'random') return shuffle(pool).slice(0, n || pool.length)
     if (mode === 'exam') return L.exam(pool, EXAM_COUNT)
