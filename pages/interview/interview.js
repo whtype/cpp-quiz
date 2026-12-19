@@ -8,7 +8,10 @@ Page({
   onLoad:function(options){
     ui.attach(this)
     this.model=store.getPref('interviewPractice',{})
-    var courses=L.COURSES.filter(function(c){return !c.key||cards.some(function(q){return q.course===c.key})}).map(function(c){return {key:c.key,label:c.label}})
+    var courses=L.COURSES.filter(function(c){return !c.key||cards.some(function(q){return q.course===c.key})}).map(function(c){
+      var counts=I.summary(cards,{},c.key,Date.now())
+      return {key:c.key,label:c.label+' · '+counts.spoken+' 道口述'+(counts.written?' + '+counts.written+' 道手写':'')}
+    })
     this.setData({courses:courses})
     this.open(options&&options.course!==undefined?options.course:this.model.course)
   },
@@ -18,7 +21,7 @@ Page({
     this.setData({courseIndex:index});this.nextCard()
   },
   nextCard:function(){
-    this.setData({showCode:false,showPrevious:false,showFollowUp:false})
+    this.setData({showCode:false,showPrevious:false,showFollowUp:false,showDeep:false})
     this.refresh(function(){if(wx.pageScrollTo)wx.pageScrollTo({scrollTop:0,duration:0})})
   },
   refresh:function(done){this.setData(I.view(cards,this.model,Date.now()),done);this.save()},
@@ -36,7 +39,8 @@ Page({
   },
   retryWeak:function(){if(I.retryWeak(cards,this.model))this.nextCard()},
   nextRound:function(){this.open(this.model.course,true)},
-  toggleFollowUp:function(){this.setData({showFollowUp:!this.data.showFollowUp})},
+  toggleFollowUp:function(){this.setData({showFollowUp:!this.data.showFollowUp,showDeep:false})},
+  toggleDeep:function(){if(this.data.showFollowUp)this.setData({showDeep:!this.data.showDeep})},
   togglePrevious:function(){this.setData({showPrevious:!this.data.showPrevious})},
   toggleCode:function(){this.setData({showCode:!this.data.showCode})},
   reference:function(){var r=this.data.card.reference;if(r&&/^https:\/\//.test(r.url))wx.setClipboardData({data:r.url})},

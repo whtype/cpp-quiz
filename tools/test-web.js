@@ -44,7 +44,7 @@ var choiceCount=last.WebStore.getStats().answered,choiceIds=last.cur.list.map(fu
 last.openInterview('arrays');var oral=last.CppInterview.view(last.CppInterviewCards,last.ORAL_STATE,Date.now()),oralId=oral.card.id
 assert.ok(!oral.revealed)
 assert.ok(!last.vInterview().includes(oral.card.sample))
-assert.ok(last.vSimpleHome().includes('60 题 · 口述与追问'))
+assert.ok(last.vSimpleHome().includes('500 口述 · 7 手写'))
 assert.ok(last.vResult().includes('#interview/arrays'))
 last.oralDraft(oralId,'my independent answer <tag>');last.oralReveal(oralId)
 assert.ok(last.vInterview().indexOf('my independent answer &lt;tag&gt;')>=0)
@@ -169,6 +169,65 @@ console.log('PASS code escaping, finish confirmation, wrong-only review and exam
 
 async function lazyTests(){
   const settle=()=>new Promise(resolve=>setImmediate(resolve))
+  memory={}
+  const bank=require('../data/interview-cards')
+  for(const course of new Set(bank.map(q=>q.course))){
+    memory={}
+    const tab=boot('#interview/'+course)
+    assert.ok(tab.CppInterviewCards.slice(60).every(q=>!q.prompt))
+    for(let i=0;i<5;i++){
+      const id=tab.CppInterview.current(tab.CppInterviewCards,tab.ORAL_STATE).id
+      tab.oralReveal(id);tab.oralRate(id,2)
+    }
+    assert.strictEqual(tab.requests.length,0)
+    tab.openInterview(course,true)
+    await settle()
+    assert.strictEqual(tab.requests.length,1)
+    assert.ok(tab.requests[0].startsWith('data/interview/'+course+'.js?'))
+    const q=tab.CppInterview.current(tab.CppInterviewCards,tab.ORAL_STATE)
+    assert.ok(tab.screen.innerHTML.includes(tab.esc(q.prompt)))
+    assert.ok(!tab.screen.innerHTML.includes(tab.esc(q.deepAnswer)))
+    const actual=tab.CppInterviewCards.filter(c=>c.course===course)
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(actual)),bank.filter(c=>c.course===course))
+    tab.oralDraft(q.id,'a < b')
+    tab.oralReveal(q.id)
+    const html=tab.screen.innerHTML
+    assert.ok(html.includes(tab.esc(q.followUpAnswer))&&html.includes(tab.esc(q.deepAnswer)))
+    assert.ok(html.includes('追问 2 / 2')&&html.includes('查看第二问解析'))
+    assert.strictEqual(tab.requests.length,1)
+    let reload=boot('#interview/'+course)
+    await settle()
+    assert.ok(reload.screen.innerHTML.includes('a &lt; b'))
+    assert.ok(reload.screen.innerHTML.includes(reload.esc(q.deepAnswer)))
+    assert.strictEqual(reload.WebStore.getStats().answered,0)
+  }
+  const failed=boot('#interview/concurrency',ctx=>{
+    const append=ctx.document.head.appendChild
+    ctx.document.head.appendChild=tag=>{ctx.document.head.appendChild=append;tag.onerror()}
+  })
+  await settle()
+  assert.ok(failed.screen.innerHTML.includes('重新加载'))
+  failed.render()
+  await settle()
+  assert.ok(failed.screen.innerHTML.includes('查看第二问解析'))
+  console.log('PASS 12 interview chapters, deferred data, two follow-ups, reload, network retry')
+  memory={}
+  const mixed=boot()
+  const records=mixed.ORAL_STATE.records={}
+  bank.slice(0,60).forEach(q=>{records[q.id]={grade:2,dueAt:Date.now()+86400000}})
+  mixed.openInterview('',true)
+  mixed.render()
+  await settle()
+  assert.strictEqual(mixed.requests.length,5,'mixed round should deduplicate pending chapters')
+  for(const id of mixed.ORAL_STATE.sessions.all.ids){
+    const q=bank.find(c=>c.id===id)
+    assert.ok(mixed.screen.innerHTML.includes(mixed.esc(q.prompt)))
+    mixed.oralReveal(id);mixed.oralRate(id,1)
+  }
+  assert.ok(mixed.screen.innerHTML.includes('只重练薄弱题'))
+  const resume=boot('#interview')
+  await settle()
+  assert.ok(resume.screen.innerHTML.includes(resume.esc(bank[60].prompt)))
   memory={}
   let beginner=boot()
   beginner.startToday()

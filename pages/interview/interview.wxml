@@ -1,6 +1,6 @@
 <view class="page interview">
   <view class="nav" style="padding-top:{{statusBar}}px"><view class="nav-back" bindtap="goBack">‹</view><view class="nav-title">面试自测</view></view>
-  <view class="oral-intro" wx:if="{{!completed}}">先说结论，再解释原因，最后举一个例子。每轮最多 5 题。</view>
+  <view class="oral-intro" wx:if="{{!completed}}">先说结论，再解释原因，最后举一个例子。每轮最多 5 题，每题两轮追问。</view>
   <picker range="{{courses}}" range-key="label" value="{{courseIndex}}" bindchange="chooseCourse"><view class="oral-picker">{{courses[courseIndex].label}}<text>⌄</text></view></picker>
   <view class="oral-progress">已自测 {{summary.attempted}} / {{summary.total}} · 到期复习 {{summary.due}} · 自评能讲清 {{summary.clear}}</view>
   <block wx:if="{{!completed}}">
@@ -17,13 +17,18 @@
         <view class="oral-code" wx:if="{{showPrevious}}">{{previousDraft}}</view>
       </block>
       <block wx:if="{{card.sample}}"><view class="oral-heading">口述示范</view><view class="oral-explain">{{card.sample}}</view></block>
-      <view class="oral-heading">回答时应覆盖</view>
+      <view class="oral-heading">{{card.points.length === 1 ? '背后的原理' : '回答时应覆盖'}}</view>
       <view class="oral-point" wx:for="{{card.points}}" wx:key="*this">• {{item}}</view>
       <view class="oral-heading">常见误区</view>
       <view class="oral-point" wx:for="{{card.pitfalls}}" wx:key="*this">• {{item}}</view>
-      <view class="oral-heading">再追问一句</view><view class="oral-prompt">{{card.followUp}}</view>
+      <view class="oral-heading">追问 1 / 2</view><view class="oral-prompt">{{card.followUp}}</view>
       <view class="oral-toggle" bindtap="toggleFollowUp">{{showFollowUp ? '收起追问解析 ↑' : '查看追问解析 ↓'}}</view>
-      <view class="oral-explain" wx:if="{{showFollowUp}}">{{card.followUpAnswer}}</view>
+      <block wx:if="{{showFollowUp}}">
+        <view class="oral-explain">{{card.followUpAnswer}}</view>
+        <view class="oral-heading">追问 2 / 2</view><view class="oral-prompt">{{card.deepQuestion}}</view>
+        <view class="oral-toggle" bindtap="toggleDeep">{{showDeep ? '收起第二问解析 ↑' : '查看第二问解析 ↓'}}</view>
+        <view class="oral-explain" wx:if="{{showDeep}}">{{card.deepAnswer}}</view>
+      </block>
       <block wx:if="{{card.solution}}"><view class="oral-toggle" bindtap="toggleCode">{{showCode ? '收起参考实现 ↑' : '查看参考实现 ↓'}}</view><view class="oral-code" wx:if="{{showCode}}">{{card.solution}}</view></block>
       <block wx:if="{{card.checks}}"><view class="oral-heading">自己验证这些边界</view><view class="oral-point" wx:for="{{card.checks}}" wx:key="*this">• {{item}}</view></block>
       <view class="oral-toggle" bindtap="reference">参考资料 · {{card.reference.title}} ↗</view>

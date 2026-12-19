@@ -70,7 +70,7 @@ function pageQuestions(){
 function render() {
   var el = document.getElementById('screen')
   var version=++viewVersion
-  var waiting=state.page==='coding'?loadLabs():QuizLoader.ensure(pageQuestions())
+  var waiting=state.page==='coding'?loadLabs():state.page==='interview'?loadOralRound():QuizLoader.ensure(pageQuestions())
   state.loading=!!waiting
   if(waiting){
     mountPage(el,'<section class="bank-message" role="status">正在加载题目…</section>')

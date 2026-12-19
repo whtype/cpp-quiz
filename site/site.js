@@ -56,7 +56,7 @@ function vSimpleHome(){
     if(c.key==='trace'){
       var oral=CppInterview.summary(CppInterviewCards,ORAL_STATE.records||{},'',Date.now())
       h+='</div><div class="section-title"><h2>面试训练</h2></div><div class="chapter-grid lab-grid">'
-      h+='<a class="chapter" href="#interview"><span class="topic-icon">'+icon('talk')+'</span><span><strong>面试自测</strong><small>'+oral.total+' 题 · '+(oral.due?'待复习 '+oral.due+' 题':'口述与追问')+'</small></span></a>'
+      h+='<a class="chapter" href="#interview"><span class="topic-icon">'+icon('talk')+'</span><span><strong>面试自测</strong><small>'+oral.spoken+' 口述 · '+oral.written+' 手写'+(oral.due?' · 待复习 '+oral.due+' 题':'')+'</small></span></a>'
     }
     if(c.key==='algorithms')h+='<a class="chapter" href="#coding/basics"><span class="topic-icon">'+icon('basics')+'</span><span><strong>手写实战</strong><small>12 题 · 附测试</small></span></a></div><div class="section-title"><h2>拓展练习</h2></div><div class="chapter-grid">'
     var list=CppLearning.select(quiz.QUESTIONS,{course:c.key}), done=list.filter(function(q){return PREVIEW_DONE[q.id]}).length

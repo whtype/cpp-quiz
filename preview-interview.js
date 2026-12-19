@@ -1,5 +1,29 @@
 /* Browser presentation of the same interview model used by the mini-program. */
 var ORAL_STATE=WebStore.getPref('interviewPractice',{})
+var oralPending={}
+function loadOralChapter(course){
+  if(!oralPending[course])oralPending[course]=new Promise(function(resolve,reject){
+    var script=document.createElement('script')
+    script.src='data/interview/'+course+'.js?v=3.6.0'
+    script.onload=function(){
+      script.remove()
+      try{
+        OralBank.fill(CppInterviewCards,course,window['ORAL_'+course.toUpperCase()])
+        resolve()
+      }catch(e){reject(e)}
+    }
+    script.onerror=function(){script.remove();reject(Error('面试题加载失败'))}
+    document.head.appendChild(script)
+  }).finally(function(){delete oralPending[course]})
+  return oralPending[course]
+}
+function loadOralRound(){
+  var ids=ORAL_STATE.sessions[ORAL_STATE.course||'all'].ids,missing=[]
+  CppInterviewCards.forEach(function(q){
+    if(!q.prompt&&ids.indexOf(q.id)>=0&&missing.indexOf(q.course)<0)missing.push(q.course)
+  })
+  return missing.length?Promise.all(missing.map(loadOralChapter)):null
+}
 function oralSave(){WebStore.setPref('interviewPractice',ORAL_STATE)}
 function openInterview(course,restart){
   CppInterview.open(CppInterviewCards,ORAL_STATE,course===undefined?ORAL_STATE.course:course,Date.now(),restart)
@@ -35,9 +59,12 @@ function oralRecap(v){
 function vInterview(){
   var v=CppInterview.view(CppInterviewCards,ORAL_STATE,Date.now()),q=v.card,s=v.summary
   var h='<div class="nav"><button class="nav-back oral-back" aria-label="返回首页" onclick="go(\'home\')">‹</button><div class="nav-title">面试自测</div></div><div class="interview">'
-  if(!v.completed)h+='<div class="oral-intro">先说结论，再解释原因，最后举一个例子。每轮最多 5 题。</div>'
+  if(!v.completed)h+='<div class="oral-intro">先说结论，再解释原因、举例子。每轮最多 5 题，每题两轮追问。</div>'
   h+='<select class="oral-picker" aria-label="自测章节" onchange="oralChoose(this.value)">'
-  CppLearning.COURSES.forEach(function(c){h+='<option value="'+c.key+'" '+(ORAL_STATE.course===c.key?'selected':'')+'>'+c.label+'</option>'})
+  CppLearning.COURSES.forEach(function(c){
+    var counts=CppInterview.summary(CppInterviewCards,{},c.key,Date.now())
+    h+='<option value="'+c.key+'" '+(ORAL_STATE.course===c.key?'selected':'')+'>'+c.label+' · '+counts.spoken+' 道口述'+(counts.written?' + '+counts.written+' 道手写':'')+'</option>'
+  })
   h+='</select><div class="oral-progress">已自测 '+s.attempted+' / '+s.total+' · 到期复习 '+s.due+' · 自评能讲清 '+s.clear+'</div>'
   if(v.completed)return h+oralRecap(v)+'<a class="lab-link" href="#coding/'+(ORAL_STATE.course||'basics')+'">手写实战 · 下载带测试的代码 →</a></div>'
   h+='<div class="oral-meta">'+v.position+' / '+v.total+' · '+CppLearning.courseLabel(q.course)+' · '+q.kind+' · 建议 '+q.minutes+' 分钟</div><div class="oral-title serif">'+esc(q.title)+'</div><div class="oral-prompt">'+esc(q.prompt)+'</div>'
@@ -48,12 +75,14 @@ function vInterview(){
   h+='<div class="oral-answer" id="oral-answer">'
   if(v.previousDraft)h+='<details><summary class="oral-toggle">对照上次回答</summary><pre class="oral-code">'+esc(v.previousDraft)+'</pre></details>'
   if(q.sample)h+='<div class="oral-heading">口述示范</div><div class="oral-explain">'+esc(q.sample)+'</div>'
-  h+='<div class="oral-heading">刚才独立答到了哪些要点？</div>'
+  h+='<div class="oral-heading">'+(q.group==null?'刚才独立答到了哪些要点？':'能说清这条原理吗？')+'</div>'
   q.points.forEach(function(t){h+='<label class="oral-point oral-check"><input type="checkbox"><span>'+esc(t)+'</span></label>'})
   h+='<div class="oral-heading">常见误区</div>'
   q.pitfalls.forEach(function(t){h+='<div class="oral-point">• '+esc(t)+'</div>'})
-  h+='<div class="oral-heading">再追问一句</div><div class="oral-prompt">'+esc(q.followUp)+'</div>'
-  h+='<details><summary class="oral-toggle">查看追问解析</summary><div class="oral-explain">'+esc(q.followUpAnswer)+'</div></details>'
+  h+='<div class="oral-heading">追问 1 / 2</div><div class="oral-prompt">'+esc(q.followUp)+'</div>'
+  h+='<details><summary class="oral-toggle">查看追问解析</summary><div class="oral-explain">'+esc(q.followUpAnswer)+'</div>'
+  h+='<div class="oral-heading">追问 2 / 2</div><div class="oral-prompt">'+esc(q.deepQuestion)+'</div>'
+  h+='<details><summary class="oral-toggle">查看第二问解析</summary><div class="oral-explain">'+esc(q.deepAnswer)+'</div></details></details>'
   if(q.solution)h+='<details><summary class="oral-toggle">查看参考实现</summary><pre class="oral-code">'+esc(q.solution)+'</pre></details>'
   if(q.checks){h+='<div class="oral-heading">自己验证这些边界</div>';q.checks.forEach(function(t){h+='<div class="oral-point">• '+esc(t)+'</div>'})}
   if(q.reference&&/^https:\/\//.test(q.reference.url))h+='<a class="oral-toggle" target="_blank" rel="noopener noreferrer" href="'+esc(q.reference.url).replace(/"/g,'&quot;')+'">参考资料 · '+esc(q.reference.title)+' ↗</a>'

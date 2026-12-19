@@ -9,6 +9,7 @@
       pitfalls: ['把指向 const 的指针误认为指针本身不能变。', '认为只要存在 const 引用，对象所有访问路径都会变为只读。'],
       followUp: '如果对象原本就是 const，通过 const_cast 去掉 const 后写入，会发生什么？',
       followUpAnswer: '写入原本声明为 const 的 int 属于未定义行为。转换本身可以合法，问题出在写入。若原对象是普通 int，只是经 const int* 访问，去掉这层限定后写入才是允许的。',
+      deepQuestion: "只读引用在多线程中能保证安全读取吗？", deepAnswer: "不能，其他线程若同时写入仍需要同步，或改为发布不可变快照。",
       reference: { title: 'cppreference：cv 限定符', url: 'https://en.cppreference.com/w/cpp/language/cv.html' }
     },
     {
@@ -19,6 +20,7 @@
       pitfalls: ['以为局部基本类型变量默认都是 0。', '把有符号溢出当作标准保证的回绕。'],
       followUp: '为什么检查 i < v.size() 时，要留意 i 为负数以及有符号与无符号比较？',
       followUpAnswer: 'v.size() 返回无符号类型。在常见平台上，int 型的 -1 会先转成很大的无符号数。检查下标时可写 i >= 0 && static_cast<std::size_t>(i) < v.size()，先排除负数再比较上界。',
+      deepQuestion: "怎样测出有符号和无符号混用的边界问题？", deepAnswer: "测试负一、零、最后一个合法下标和恰好等于长度的下标，也要覆盖空容器。",
       reference: { title: 'cppreference：列表初始化', url: 'https://en.cppreference.com/w/cpp/language/list_initialization.html' }
     },
     {
@@ -29,6 +31,7 @@
       pitfalls: ['在指针形参中用 sizeof(a) / sizeof(a[0]) 求元素数。', '认为数组退化会复制整个数组。'],
       followUp: '如果使用 template<std::size_t N> void f(const int (&a)[N])，N 是怎样获得的？',
       followUpAnswer: '参数是数组引用，绑定时保留了数组类型。传入 int a[5] 时，编译器从类型 int[5] 推导出 N = 5。只传 int* 就丢失了长度，无法这样推导。',
+      deepQuestion: "接口要兼容 vector 和内置数组，如何保留长度？", deepAnswer: "C++20 可接收 span<const int>，它携带范围但不拥有底层数据。",
       reference: { title: 'cppreference：数组声明', url: 'https://en.cppreference.com/w/cpp/language/array.html' }
     },
     {
@@ -41,6 +44,7 @@
       starter: '#include <cstddef>\n#include <vector>\nstd::size_t compact(std::vector<int>& a) {\n    // 返回有效前缀长度，不改变 size\n}',
       solution: '#include <cassert>\n#include <cstddef>\n#include <vector>\nstd::size_t compact(std::vector<int>& a) {\n    std::size_t k = 0;\n    for (std::size_t i = 0; i < a.size(); ++i) {\n        if (k == 0 || a[i] != a[k - 1]) a[k++] = a[i];\n    }\n    return k;\n}\nint main() {\n    std::vector<int> a{1, 1, 2, 2, 3};\n    assert(compact(a) == 3);\n    assert(a.size() == 5 && a[0] == 1 && a[1] == 2 && a[2] == 3);\n    std::vector<int> empty;\n    assert(compact(empty) == 0);\n    std::vector<int> same{4, 4, 4};\n    assert(compact(same) == 1);\n}',
       checks: ['空数组返回 0。', '全相同元素返回 1。', '无重复时返回原长度且顺序不变。', '含负数、零及重复值时有效前缀正确，size 不变。'],
+      deepQuestion: "去掉有序前提后还要保留输入次序怎么办？", deepAnswer: "可以用按值计数的哈希表记录已保留次数，额外空间随不同值数量增加。",
       reference: { title: 'cppreference：std::vector', url: 'https://en.cppreference.com/w/cpp/container/vector.html' }
     },
     {
@@ -51,6 +55,7 @@
       pitfalls: ['认为 const string_view 会让底层字符永久有效。', '用临时 string 初始化长期保存的 string_view。'],
       followUp: '返回 std::string 与返回指向字符串字面量的 string_view，各自适合什么场景？',
       followUpAnswer: '需要拼接、格式化或返回局部生成的内容时，返回 std::string，让调用者拥有数据。固定提示语可以返回指向字面量的 string_view，字面量具有静态存储期，函数返回后仍然有效。',
+      deepQuestion: "如何确认第三方接口能直接接收视图的数据？", deepAnswer: "确认它接收长度且不在约定寿命之后保存指针，否则提供独立存储或复制。",
       reference: { title: 'cppreference：std::basic_string_view', url: 'https://en.cppreference.com/w/cpp/string/basic_string_view.html' }
     },
     {
@@ -63,6 +68,7 @@
       starter: '#include <string>\nbool isPalindrome(const std::string& s) {\n    // 按字节比较\n}',
       solution: '#include <cassert>\n#include <cstddef>\n#include <string>\nbool isPalindrome(const std::string& s) {\n    std::size_t left = 0, right = s.size();\n    while (left < right) {\n        --right;\n        if (s[left] != s[right]) return false;\n        ++left;\n    }\n    return true;\n}\nint main() {\n    assert(isPalindrome(""));\n    assert(isPalindrome("a"));\n    assert(isPalindrome("abba"));\n    assert(!isPalindrome("Abba"));\n    assert(isPalindrome(std::string("a\\0a", 3)));\n    assert(!isPalindrome("ab"));\n}',
       checks: ['空串与单字节字符串返回 true。', '奇数与偶数长度回文均正确。', '大小写不同、空格不同不能被忽略。', '内嵌空字符仍按 size() 范围参与比较。'],
+      deepQuestion: "忽略组合字符时即使按码点处理也可能误判吗？", deepAnswer: "可能，同一可见字符可有不同编码组合，需要先约定规范化与字素划分规则。",
       reference: { title: 'cppreference：std::basic_string', url: 'https://en.cppreference.com/w/cpp/string/basic_string.html' }
     },
     {
@@ -73,6 +79,7 @@
       pitfalls: ['认为所有类型都应该用 const 引用，忽略小类型和所有权需求。', '把传入引用保存到成员后，未约定调用者对象必须存活多久。'],
       followUp: '一个构造函数要拥有 vector，按值接收再 std::move 到成员，对左值和右值调用各有什么成本？',
       followUpAnswer: '传入普通左值时，先复制构造形参，再移动到成员。传入 std::move(v) 时通常移动两次。C++17 下同类型纯右值可直接构造形参，只需再移动到成员。普通 vector 移动构造通常接管缓冲区。',
+      deepQuestion: "接收 const 引用并保存它能进一步省掉复制吗？", deepAnswer: "如果没有外部寿命保证就会引入悬空风险，需要长期持有时通常让成员拥有一份数据。",
       reference: { title: 'cppreference：引用声明', url: 'https://en.cppreference.com/w/cpp/language/reference.html' }
     },
     {
@@ -83,6 +90,7 @@
       pitfalls: ['把返回局部对象的值与返回其引用混为一谈。', '声称 C++17 对所有返回路径都强制 NRVO。'],
       followUp: '从临时对象调用一个返回成员引用的成员函数，保存这个引用可能出现什么问题？',
       followUpAnswer: '例如 const auto& r = Box{}.get()，若 get() 返回成员引用，临时 Box 会在这条语句结束时销毁。通过函数返回的引用不能延长它的寿命。可先保存 Box，或让右值限定的 get() && 按值返回。',
+      deepQuestion: "怎样阻止右值对象调用返回借用引用的成员函数？", deepAnswer: "使用成员函数引用限定，并显式删除对应右值重载或为右值提供按值版本。",
       reference: { title: 'cppreference：复制消除', url: 'https://en.cppreference.com/w/cpp/language/copy_elision.html' }
     },
     {
@@ -93,6 +101,7 @@
       pitfalls: ['认为 delete 后其他别名也会自动变成 nullptr。', '把引用理解为自动管理生命周期的安全指针。'],
       followUp: '如果函数要接管一个独占对象，为什么 unique_ptr<Widget> 参数比 Widget* 更清楚？',
       followUpAnswer: '按值接收 std::unique_ptr<Widget> 表示函数接管所有权。调用者传入已有的独占指针时需要显式移动，原指针随后为空。裸指针单看签名无法区分借用和接管。',
+      deepQuestion: "函数只是临时读取 Widget，是否还要接收 unique_ptr？", deepAnswer: "不必，仅需对象时用 const Widget&，允许缺失时用 const Widget* 并明确借用期。",
       reference: { title: 'cppreference：指针声明', url: 'https://en.cppreference.com/w/cpp/language/pointer.html' }
     },
     {
@@ -105,6 +114,7 @@
       starter: 'struct Node { int value; Node* next; };\nNode* reverse(Node* head) {\n    // 不分配、不释放节点\n}',
       solution: '#include <cassert>\nstruct Node { int value; Node* next; };\nNode* reverse(Node* head) {\n    Node* prev = nullptr;\n    while (head != nullptr) {\n        Node* next = head->next;\n        head->next = prev;\n        prev = head;\n        head = next;\n    }\n    return prev;\n}\nint main() {\n    assert(reverse(nullptr) == nullptr);\n    Node only{7, nullptr};\n    assert(reverse(&only) == &only && only.next == nullptr);\n    Node c{3, nullptr}, b{2, &c}, a{1, &b};\n    Node* head = reverse(&a);\n    assert(head == &c && c.next == &b && b.next == &a);\n    assert(a.next == nullptr);\n}',
       checks: ['空链表返回 nullptr。', '单节点返回原节点且 next 仍为空。', '多节点顺序逆转，原头 next 变为空。', '节点地址不变，没有新增或释放节点。'],
+      deepQuestion: "发现有环时怎样保证失败不会破坏原链表？", deepAnswer: "先完成只读判环，检测到环就返回错误，确认无环再开始修改指针。",
       reference: { title: 'cppreference：指针声明', url: 'https://en.cppreference.com/w/cpp/language/pointer.html' }
     },
     {
@@ -115,6 +125,7 @@
       pitfalls: ['认为基类有任意一个虚函数，析构函数就自动变成虚函数。', '把切片误解成仅损失性能而不改变行为。'],
       followUp: '在 Base 的构造函数里调用虚函数，会派发到尚未构造的 Derived 部分吗？',
       followUpAnswer: '不会。构造 Base 子对象期间，对当前对象的虚调用只会派发到 Base 层级的最终覆盖函数。此时 Derived 的成员尚未就绪。若需要派生类行为，可在完整构造后单独调用。',
+      deepQuestion: "如果基类不希望支持外部多态删除怎么办？", deepAnswer: "可采用受保护的非虚析构，阻止外部通过基类指针直接删除，并提供清晰的销毁途径。",
       reference: { title: 'cppreference：虚函数', url: 'https://en.cppreference.com/w/cpp/language/virtual.html' }
     },
     {
@@ -125,6 +136,7 @@
       pitfalls: ['自定义析构释放裸指针，却仍默认允许浅复制。', '认为 Rule of Five 意味着任何类都必须手写五个函数。'],
       followUp: '如果类拥有 unique_ptr 成员而没有自定义特殊成员，默认复制与移动能力分别如何？',
       followUpAnswer: 'unique_ptr 禁止复制，因此包含它的类的隐式复制构造和复制赋值通常被定义为删除。若其他成员和基类也支持移动，编译器可生成移动操作，转移独占所有权。用户声明析构函数会影响隐式移动的生成。',
+      deepQuestion: "如果又手写了析构，默认移动成员一定存在吗？", deepAnswer: "用户声明析构会抑制隐式移动操作，需要重新检查复制与移动，并在语义合适时显式声明。",
       reference: { title: 'cppreference：Rule of three/five/zero', url: 'https://en.cppreference.com/w/cpp/language/rule_of_three.html' }
     },
     {
@@ -135,6 +147,7 @@
       pitfalls: ['为方便而把所有指针都换为 shared_ptr。', '用同一个裸指针独立构造两个 shared_ptr，造成两个控制块和重复释放。'],
       followUp: '为什么先检查 expired() 再使用对象不如直接检查 lock() 的结果可靠？',
       followUpAnswer: 'expired() 只反映检查那一刻，随后最后一个所有者仍可能释放对象。写成 if (auto p = w.lock())，成功时 p 在作用域内持有强引用。对象内部数据的并发访问仍需单独同步。',
+      deepQuestion: "拿到强引用之后能同时修改目标的同一个普通字段吗？", deepAnswer: "不能，强引用保证存活，冲突的读写仍需互斥量或其他同步策略。",
       reference: { title: 'cppreference：std::shared_ptr', url: 'https://en.cppreference.com/w/cpp/memory/shared_ptr.html' }
     },
     {
@@ -147,6 +160,7 @@
       starter: '#include <cstdio>\n#include <memory>\nlong firstByte(const char* path) {\n    // 失败或 EOF 返回 -1\n}',
       solution: '#include <cstdio>\n#include <memory>\nlong firstByte(const char* path) {\n    using File = std::unique_ptr<std::FILE, decltype(&std::fclose)>;\n    File file(std::fopen(path, "rb"), &std::fclose);\n    if (!file) return -1;\n    int ch = std::fgetc(file.get());\n    return ch == EOF ? -1L : static_cast<long>(ch);\n}\nint main(int argc, char** argv) {\n    if (argc != 2) return 0;\n    std::printf("%ld\\n", firstByte(argv[1]));\n}',
       checks: ['不存在或无法打开的路径返回 -1。', '空文件返回 -1。', '首字节为 0 或 255 时分别返回 0 或 255。', '打开成功后，正常返回与读取失败路径均由 RAII 关闭。'],
+      deepQuestion: "移动文件包装器后怎样避免源对象再次关闭文件？", deepAnswer: "移动时交出句柄并将源置为无效，析构只处理有效句柄。",
       reference: { title: 'cppreference：std::unique_ptr', url: 'https://en.cppreference.com/w/cpp/memory/unique_ptr.html' }
     },
     {
@@ -157,6 +171,7 @@
       pitfalls: ['认为 reserve 后永远不会失效，忽略超过 capacity 和 erase。', '把 unordered_map 的平均 O(1) 说成无条件最坏 O(1)。'],
       followUp: 'reserve(n) 与 resize(n) 对 size、capacity 以及已构造元素分别有什么影响？',
       followUpAnswer: 'reserve(n) 只在 n 大于当前容量时扩容，size 不变，不会构造额外的逻辑元素，但重分配可能搬迁已有元素。resize(n) 改变 size，增长时构造新元素，缩小时销毁尾部元素且不会自动缩减容量。',
+      deepQuestion: "容量足够时范围 for 内 push_back 就安全吗？", deepAnswer: "仍不安全，原尾后迭代器会失效。若只遍历原有元素可记录初始长度并以索引访问。",
       reference: { title: 'cppreference：容器库与迭代器失效', url: 'https://en.cppreference.com/w/cpp/container.html' }
     },
     {
@@ -169,6 +184,7 @@
       starter: '#include <vector>\nvoid removeNegative(std::vector<int>& a) {\n    // 保持非负数相对顺序\n}',
       solution: '#include <algorithm>\n#include <cassert>\n#include <vector>\nvoid removeNegative(std::vector<int>& a) {\n    auto end = std::remove_if(a.begin(), a.end(),\n                              [](int x) { return x < 0; });\n    a.erase(end, a.end());\n}\nint main() {\n    std::vector<int> a{-1, 0, 3, -2, 3};\n    removeNegative(a);\n    assert((a == std::vector<int>{0, 3, 3}));\n    std::vector<int> empty;\n    removeNegative(empty);\n    assert(empty.empty());\n    std::vector<int> all{-1, -2};\n    removeNegative(all);\n    assert(all.empty());\n}',
       checks: ['空数组保持为空。', '全为负数时 size 变为 0。', '无负数时内容与顺序不变。', '零、重复值及交错正负值均正确处理。'],
+      deepQuestion: "删除后保存的元素引用还能用于记录日志吗？", deepAnswer: "取决于失效规则。需要记录被删除对象的值时应在删除前复制出所需字段。",
       reference: { title: 'cppreference：std::remove / std::remove_if', url: 'https://en.cppreference.com/w/cpp/algorithm/remove.html' }
     },
     {
@@ -179,6 +195,7 @@
       pitfalls: ['认为任何 T&& 都是转发引用，例如已确定 T 的类模板成员参数。', '在通用转发函数中总用 std::move，使调用者左值意外被移动。'],
       followUp: '为什么 template<class T> void g(const T&&) 不能作为同样的转发引用接口？',
       followUpAnswer: '转发引用要求形如 T&&，其中 T 是待推导且没有 cv 限定的模板参数。const T&& 只能绑定合适的右值，不能通过引用折叠接收普通左值。要保留调用方的值类别，用 T&& 配合 std::forward<T>(x)。',
+      deepQuestion: "把同一参数转发给两个接管所有权的函数有何风险？", deepAnswer: "第一个调用可能已消耗资源，第二次无法再假设保持原值，应重新设计所有权或显式复制。",
       reference: { title: 'cppreference：std::forward', url: 'https://en.cppreference.com/w/cpp/utility/forward.html' }
     },
     {
@@ -191,6 +208,7 @@
       starter: '#include <cstddef>\n#include <vector>\ntemplate<class T>\nstd::size_t findFirst(const std::vector<T>& a, const T& target) {\n    // 找不到返回 a.size()\n}',
       solution: '#include <cassert>\n#include <cstddef>\n#include <string>\n#include <vector>\ntemplate<class T>\nstd::size_t findFirst(const std::vector<T>& a, const T& target) {\n    for (std::size_t i = 0; i < a.size(); ++i) {\n        if (a[i] == target) return i;\n    }\n    return a.size();\n}\nint main() {\n    std::vector<int> a{4, 2, 4};\n    assert(findFirst(a, 4) == 0);\n    assert(findFirst(a, 9) == a.size());\n    std::vector<int> empty;\n    assert(findFirst(empty, 0) == 0);\n    std::vector<std::string> words{"one", "two"};\n    assert(findFirst(words, std::string("two")) == 1);\n}',
       checks: ['空数组返回 0，即 size()。', '重复目标返回首次出现的位置。', '不存在目标时返回 size()，不得用此值访问元素。', 'int 与 std::string 实例均满足接口；字符串字面量需按接口转成 std::string。'],
+      deepQuestion: "查找函数接收临时 vector 时直接返回迭代器安全吗？", deepAnswer: "临时容器销毁后迭代器会悬空，可限制借用来源或按值返回所需数据。",
       reference: { title: 'cppreference：函数模板', url: 'https://en.cppreference.com/w/cpp/language/function_template.html' }
     },
     {
@@ -201,6 +219,7 @@
       pitfalls: ['把强保证误解为捕获后忽略所有异常。', '只保证不泄漏，却声称操作失败后对象状态完全不变。'],
       followUp: '如果最后的提交操作本身也可能抛异常，为什么“先做临时副本”还不足以证明强保证？',
       followUpAnswer: '若提交到一半抛出异常，原对象可能已经部分改变。强保证要求失败后可观察状态不变。可先在临时对象上完成所有可能失败的工作，再用满足前提且不会抛出的 swap 提交，或提供可靠的无异常回滚。',
+      deepQuestion: "如果提交还包括外部通知，怎样界定强保证？", deepAnswer: "区分内存状态和外部副作用，通知需事务协调、幂等重试或补偿，不能只靠本地对象交换。",
       reference: { title: 'cppreference：异常安全', url: 'https://en.cppreference.com/w/cpp/language/exceptions.html' }
     },
     {
@@ -211,6 +230,7 @@
       pitfalls: ['认为 noexcept 会自动捕获异常或让代码不再抛出。', '为追求性能把可能向外抛出的函数强行标成 noexcept。'],
       followUp: '为什么析构函数通常不应向外抛异常，尤其是在另一异常的栈展开期间？',
       followUpAnswer: '异常展开期间，若为清理对象而调用的析构函数又让异常逸出，就会调用 std::terminate。即使没有展开，异常逃出 noexcept 析构函数也会终止程序。需要报告失败时提供显式 close()，析构只做不抛异常的清理。',
+      deepQuestion: "资源释放错误又必须反馈时如何安排？", deepAnswer: "提供显式关闭接口返回状态或报告异常，保留不抛出的析构兜底。",
       reference: { title: 'cppreference：noexcept 说明符', url: 'https://en.cppreference.com/w/cpp/language/noexcept_spec.html' }
     },
     {
@@ -221,6 +241,7 @@
       pitfalls: ['把 std::move 理解为强制调用移动构造或销毁原对象。', '使用已经移动的对象时假定其原始内容还在。'],
       followUp: '自定义类型的移动后状态由谁约定？如何设计一个便于调用者继续使用的状态？',
       followUpAnswer: '由类型作者定义并记录移动后仍可调用的操作。例如独占缓冲区转移后把源指针置空、长度清零，使源对象仍可安全析构、赋值和查询长度。不能从 std::move 这个转换本身推断对象已经变空。',
+      deepQuestion: "为什么仅写默认移动构造不一定适合拥有裸句柄的类？", deepAnswer: "标量句柄会被复制，源对象仍可能再次释放，应显式转交或使用现成 RAII 包装器。",
       reference: { title: 'cppreference：std::move', url: 'https://en.cppreference.com/w/cpp/utility/move.html' }
     },
     {
@@ -231,6 +252,7 @@
       pitfalls: ['认为 [=] 在成员函数中等于复制整个对象；C++17 可显式使用 [*this]。', '为修复悬空一律捕获 shared_ptr，却引入对象与回调之间的强引用环。'],
       followUp: 'C++14 起的初始化捕获如何把 unique_ptr 移入 lambda？这样的闭包是否还能被复制？',
       followUpAnswer: '可写 auto task = [p = std::move(ptr)] { if (p) p->run(); };。闭包按值拥有 unique_ptr，因此可以移动，不能复制。C++17 的 std::function 要求目标可复制，不能直接保存这个闭包。',
+      deepQuestion: "这种仅移动闭包可以直接放进 C++17 的 std::function 吗？", deepAnswer: "不能直接存放，目标必须可复制。可以改用模板接收或 C++23 的 move_only_function。",
       reference: { title: 'cppreference：lambda 表达式', url: 'https://en.cppreference.com/w/cpp/language/lambda.html' }
     },
     {
@@ -241,6 +263,7 @@
       pitfalls: ['认为一次机器字长读写必然让整个 ++ 线程安全。', '把 memory_order_relaxed 用作发布其他普通共享数据的同步机制。'],
       followUp: '如果计数仅用于统计，和其他数据没有发布关系，relaxed 为什么可能够用？',
       followUpAnswer: '用 count.fetch_add(1, std::memory_order_relaxed) 仍能保证单次读改写的原子性，并为该计数器建立修改顺序。它不保证其他数据对读者可见。把 load 和 store 拆开，即使各自原子，也可能丢失更新。',
+      deepQuestion: "能用同一个 relaxed 标志发布普通数据吗？", deepAnswer: "单靠 relaxed 不能为普通数据建立发布关系。可使用配对的 release 和 acquire，或互斥量。",
       reference: { title: 'cppreference：内存模型与数据竞争', url: 'https://en.cppreference.com/w/cpp/language/multithread.html' }
     },
     {
@@ -253,6 +276,7 @@
       starter: '#include <mutex>\nclass Counter {\npublic:\n    void increment();\n    int value() const;\nprivate:\n    mutable std::mutex mutex_;\n    int value_ = 0;\n};',
       solution: '#include <cassert>\n#include <mutex>\n#include <thread>\nclass Counter {\npublic:\n    void increment() {\n        std::lock_guard<std::mutex> guard(mutex_);\n        ++value_;\n    }\n    int value() const {\n        std::lock_guard<std::mutex> guard(mutex_);\n        return value_;\n    }\nprivate:\n    mutable std::mutex mutex_;\n    int value_ = 0;\n};\nint main() {\n    Counter counter;\n    assert(counter.value() == 0);\n    auto work = [&counter] {\n        for (int i = 0; i < 1000; ++i) counter.increment();\n    };\n    std::thread a(work);\n    std::thread b(work);\n    a.join();\n    b.join();\n    assert(counter.value() == 2000);\n}',
       checks: ['尚未增加时 value() 返回 0。', '单线程多次增加后计数正确。', '两个线程均 join 后结果为 2000。', '并发读取与增加均经同一 mutex；线程结束前 Counter 始终存活。'],
+      deepQuestion: "如果读者必须一次看到计数和时间戳的一致组合怎么办？", deepAnswer: "在同一互斥量保护下同时更新和读取两者，返回快照而非解锁后再逐个读取。",
       reference: { title: 'cppreference：std::lock_guard', url: 'https://en.cppreference.com/w/cpp/thread/lock_guard.html' }
     },
     {
@@ -268,6 +292,7 @@
       pitfalls: ["把所有 static 都解释为全局变量。"],
       followUp: "两个线程同时执行 ++count 安全吗？",
       followUpAnswer: "C++11 起局部静态变量的初始化受保护。后续并发修改普通 int 仍有数据竞争，可用原子计数器或加锁。",
+      deepQuestion: "把计数器改成 thread_local 可以直接统计全局请求数吗？", deepAnswer: "不行，每个线程有自己的副本，需要定义何时以及怎样合并。",
       reference: {"title":"cppreference · static 在不同位置的含义","url":"https://en.cppreference.com/w/cpp/language/storage_duration.html"}
     },
     {
@@ -283,6 +308,7 @@
       pitfalls: ["以为写 auto 一定避免复制。"],
       followUp: "普通 int 变量 x 的 decltype(x) 和 decltype((x)) 呢？",
       followUpAnswer: "前者按未加括号的名字取声明类型 int。后者按表达式的值类别判断，x 是左值，结果是 int&。",
+      deepQuestion: "把返回类型改成 decltype(auto) 有何额外风险？", deepAnswer: "它可能保留引用，尤其要检查带括号的返回表达式是否指向即将销毁的局部对象。",
       reference: {"title":"cppreference · auto 和 decltype 怎么选","url":"https://en.cppreference.com/w/cpp/language/decltype.html"}
     },
     {
@@ -298,6 +324,7 @@
       pitfalls: ["先访问再判断会让保护条件失效。"],
       followUp: "把 && 换成按位 & 可以吗？",
       followUpAnswer: "不可以。按位与没有短路语义，即使前面的检查失败，也可能执行危险的访问。",
+      deepQuestion: "自定义类型重载逻辑与能照搬内置短路吗？", deepAnswer: "不能假设有内置短路语义，若右侧访问危险，应拆开做显式条件判断。",
       reference: {"title":"cppreference · 短路与边界检查","url":"https://en.cppreference.com/w/cpp/language/operator_logical.html"}
     },
     {
@@ -313,6 +340,7 @@
       pitfalls: ["强制转换成 int** 并不会凭空产生行指针表。"],
       followUp: "列数也要在运行时决定呢？",
       followUpAnswer: "可用一维 vector 保存所有元素，再用行号乘列数加列号定位。分配和计算下标前要检查乘法溢出以及两个维度的边界。",
+      deepQuestion: "矩阵每行实际还有填充字节，计算偏移要用什么？", deepAnswer: "使用实际行步长而非逻辑列数，统一字节和元素单位后再检查范围。",
       reference: {"title":"cppreference · 二维数组的真实类型","url":"https://en.cppreference.com/w/cpp/language/array.html"}
     },
     {
@@ -328,6 +356,7 @@
       pitfalls: ["直接返回第一次相等的下标，不能保证它最靠左。"],
       followUp: "怎么计算目标值出现的次数？",
       followUpAnswer: "在有序数组上，用 upper_bound 返回的位置减去 lower_bound 返回的位置。两者重合时目标不存在。",
+      deepQuestion: "查找容器从数组改成链表，代价还是对数级吗？", deepAnswer: "比较次数可以是对数级，但普通二分算法在前向迭代器上的移动次数可能是线性的。",
       reference: {"title":"cppreference · 二分查找的区间约定","url":"https://en.cppreference.com/w/cpp/algorithm/lower_bound.html"}
     },
     {
@@ -343,6 +372,7 @@
       pitfalls: ["只把最终返回值改成宽整数，中间累加仍可能溢出。"],
       followUp: "如果经常修改单个元素呢？",
       followUpAnswer: "前缀表需要更新后续项。点更新和区间和都频繁时，可以用树状数组，把更新和查询都做到 O(log n)。",
+      deepQuestion: "如果要维护区间最小值，能继续做前缀相减吗？", deepAnswer: "最小值不能靠相减消去前缀，点修改和范围最小值可考虑线段树。",
       reference: {"title":"cppreference · 区间求和的取舍","url":"https://en.cppreference.com/w/cpp/algorithm/partial_sum.html"}
     },
     {
@@ -358,6 +388,7 @@
       pitfalls: ["把 c_str() 的返回值交给只读到零的接口，仍然会截断。"],
       followUp: "size() 能告诉你 UTF-8 文本有多少个汉字吗？",
       followUpAnswer: "不能。普通 string 的 size 统计 char 单元。UTF-8 是变长编码，统计码点或用户感知的字符需要按目标语义解码。",
+      deepQuestion: "按固定字节数截断有什么风险？", deepAnswer: "可能剪断多字节编码，应按协议在合法边界截断，显示用途还要考虑字素簇。",
       reference: {"title":"cppreference · 字符串中的零字节","url":"https://en.cppreference.com/w/cpp/string/basic_string/size.html"}
     },
     {
@@ -373,6 +404,7 @@
       pitfalls: ["把指针按值捕获只复制地址，不能延长字符串的生命周期。"],
       followUp: "提前调用 reserve 能解决所有问题吗？",
       followUpAnswer: "不能。它不能延长对象生命周期，也不能保证内容不变。使用某个修改操作前仍应检查该操作的失效规则。",
+      deepQuestion: "回调必须拿到原调用时的内容而非最新内容怎么办？", deepAnswer: "在注册时按值复制或移动到任务中，执行回调时再从持有的字符串获取地址。",
       reference: {"title":"cppreference · c_str 返回的指针能留多久","url":"https://en.cppreference.com/w/cpp/string/basic_string/c_str.html"}
     },
     {
@@ -388,6 +420,7 @@
       pitfalls: ["只跳过一个字符处理不了行尾多个空格。"],
       followUp: "可以用 cin >> ws 吗？",
       followUpAnswer: "允许忽略所有前导空白时可以。若要保留姓名行的开头空格或空行，就不能这样处理。",
+      deepQuestion: "第一步数字读取已经失败时还能直接 ignore 吗？", deepAnswer: "先判断是否结束或严重错误，可恢复的格式错误要先 clear，再丢弃错误行。",
       reference: {"title":"cppreference · 混合使用提取和整行读取","url":"https://en.cppreference.com/w/cpp/string/basic_string/getline.html"}
     },
     {
@@ -403,6 +436,7 @@
       pitfalls: ["以为参数更少的函数会自动胜出。"],
       followUp: "将第二个函数改成 void f(double,int=0) 呢？",
       followUpAnswer: "f(1) 选第一个，int 精确匹配优于到 double 的转换。传入 1.0 则第二个更好。",
+      deepQuestion: "两个重载分别在不同参数位置更优时如何处理？", deepAnswer: "若不存在整体更优候选就可能歧义。可用明确类型、去掉重叠重载或改成不同名字。",
       reference: {"title":"cppreference · 重载与默认参数","url":"https://en.cppreference.com/w/cpp/language/overload_resolution.html"}
     },
     {
@@ -418,6 +452,7 @@
       pitfalls: ["把 inline 看成必须执行的编译器命令。"],
       followUp: "不同源文件通过宏看到不同函数体可以吗？",
       followUpAnswer: "如果同一个外部链接 inline 函数的定义不满足单一定义规则，程序就不合法，而且编译器不一定会诊断。",
+      deepQuestion: "模板函数的定义也可以只放在实现文件吗？", deepAnswer: "仅支持有限实参时可显式实例化相应定义；开放类型的实现通常要在实例化处可见。",
       reference: {"title":"cppreference · inline 能保证更快吗","url":"https://en.cppreference.com/w/cpp/language/inline.html"}
     },
     {
@@ -433,6 +468,7 @@
       pitfalls: ["把所有二叉树的高度都当成对数级。"],
       followUp: "改成迭代后额外空间一定是常数吗？",
       followUpAnswer: "不一定。显式栈仍需要保存未处理分支，前序遍历最坏可用 O(h) 空间。它让存储方式和资源上限更容易控制。",
+      deepQuestion: "迭代版怎样保持后序遍历的访问次序？", deepAnswer: "显式栈同时记录节点和访问阶段，先安排孩子，等孩子处理完再输出当前节点。",
       reference: {"title":"cppreference · 递归深度和栈空间","url":"https://en.cppreference.com/w/cpp/container/stack.html"}
     },
     {
@@ -448,6 +484,7 @@
       pitfalls: ["引用没有合法的空状态，也可能在对象销毁后悬空。"],
       followUp: "查找结果必须独立保存怎么办？",
       followUpAnswer: "可返回 optional<T>，找到时返回一个独立值，未找到时返回 nullopt。需要考虑复制或移动成本。",
+      deepQuestion: "返回 optional 还能解释失败原因吗？", deepAnswer: "单个空状态不能区分多种失败，需显式错误枚举或 C++23 的 expected 等结果类型。",
       reference: {"title":"cppreference · 引用和指针怎么选","url":"https://en.cppreference.com/w/cpp/language/reference.html"}
     },
     {
@@ -463,6 +500,7 @@
       pitfalls: ["把不解引用当成所有越界运算的安全保证。"],
       followUp: "两个独立数组在内存里恰好相邻，可以相减求总长度吗？",
       followUpAnswer: "不行。指针相减要求属于同一个数组范围，可包含该数组的尾后位置，地址相邻不能建立这种关系。",
+      deepQuestion: "反向遍历时为什么不把 a-1 当哨兵？", deepAnswer: "计算数组起点之前的指针已越界，可从尾后开始，在不等于起点时先递减再访问。",
       reference: {"title":"cppreference · 尾后指针为什么能比较却不能读","url":"https://en.cppreference.com/w/cpp/language/operator_arithmetic.html"}
     },
     {
@@ -478,6 +516,7 @@
       pitfalls: ["认为 nullptr 能解决任意指针重载的歧义。"],
       followUp: "如果再加 f(int*) 呢？",
       followUpAnswer: "两个指针版本都可以接收 nullptr，转换同样好。可传入明确类型的空指针，或拆分接口让调用目的更清楚。",
+      deepQuestion: "模板 f(T*) 接收 nullptr 能自动推导 T 吗？", deepAnswer: "不能从 nullptr_t 得到元素类型，要传入明确类型的空指针或显式指定模板实参。",
       reference: {"title":"cppreference · nullptr 与整数零","url":"https://en.cppreference.com/w/cpp/language/nullptr.html"}
     },
     {
@@ -493,6 +532,7 @@
       pitfalls: ["以为原对象是派生类就能让任何副本保留多态。"],
       followUp: "vector<Base> 中存入不同派生对象也会发生吗？",
       followUpAnswer: "会。需要统一拥有异构对象时可存 unique_ptr<Base>，并确保经基类指针删除是安全的，通常让基类析构函数为 public virtual。",
+      deepQuestion: "多态对象要复制出独立副本怎样设计？", deepAnswer: "可声明虚 clone 函数，由各派生类按实际类型构造新对象，统一返回拥有型指针。",
       reference: {"title":"cppreference · 多态与对象切片","url":"https://en.cppreference.com/w/cpp/language/virtual.html"}
     },
     {
@@ -508,6 +548,7 @@
       pitfalls: ["让先声明的成员依赖尚未构造的后一个成员。"],
       followUp: "成员构造过程中抛异常，外层对象的析构函数会执行吗？",
       followUpAnswer: "普通非委托构造尚未完成时不会调用该完整对象的析构函数。已经构造完成的基类和成员会负责清理。",
+      deepQuestion: "构造函数体里刚取得裸资源就抛异常，成员清理足够吗？", deepAnswer: "裸句柄自身不会执行资源清理，应立即交给独立 RAII 成员或局部守卫。",
       reference: {"title":"cppreference · 构造和析构谁先执行","url":"https://en.cppreference.com/w/cpp/language/initializer_list.html"}
     },
     {
@@ -523,6 +564,7 @@
       pitfalls: ["认为 explicit 会让所有构造方式都失败。"],
       followUp: "Duration d{30} 和 Duration d = 30 的结果有什么差别？",
       followUpAnswer: "前者直接列表初始化可以使用显式构造函数。后者是复制初始化，在只有该显式构造可用时不成立。",
+      deepQuestion: "如何进一步避免秒数和毫秒数写反？", deepAnswer: "让接口接收带单位的 chrono 时长类型，要求有损单位转换显式进行。",
       reference: {"title":"cppreference · 为什么给构造函数加 explicit","url":"https://en.cppreference.com/w/cpp/language/explicit.html"}
     },
     {
@@ -538,6 +580,7 @@
       pitfalls: ["先调用 expired 再假设下一次 lock 一定成功。"],
       followUp: "两个方向都改成 weak_ptr 就一定更好吗？",
       followUpAnswer: "如果别处没有强所有者，对象会提前销毁。应先确定生命周期由谁管理，只把非拥有关系改成弱引用。",
+      deepQuestion: "异步任务必须保证对象一直活到任务结束怎么办？", deepAnswer: "任务可以持有强引用，但要检查任务与对象是否相互持有，并定义取消时如何解除关系。",
       reference: {"title":"cppreference · shared_ptr 为什么会泄漏","url":"https://en.cppreference.com/w/cpp/memory/weak_ptr.html"}
     },
     {
@@ -553,6 +596,7 @@
       pitfalls: ["仅凭底层分配器可能相同就混用释放函数。"],
       followUp: "普通 new 分配成功但构造抛出了异常，谁负责释放这块存储？",
       followUpAnswer: "普通 new 表达式会调用匹配的释放函数。此前已成功构造的成员和基类也会按规则销毁。",
+      deepQuestion: "如果在自备缓冲区中使用定位 new 呢？", deepAnswer: "调用者仍管理那块存储。构造失败应归还槽位，成功后需按约定销毁对象再复用。",
       reference: {"title":"cppreference · new、delete 和对象生命周期","url":"https://en.cppreference.com/w/cpp/language/new.html"}
     },
     {
@@ -568,6 +612,7 @@
       pitfalls: ["先释放旧数组再分配，失败时对象可能丢失原状态。"],
       followUp: "如果这个资源根本不应该被复制呢？",
       followUpAnswer: "可以用 unique_ptr 表达独占所有权，禁用复制并按需要支持移动。移动后仍要保证源对象可以安全销毁。",
+      deepQuestion: "移动后源句柄如何设计才能安全析构？", deepAnswer: "转交所有权时把源重置为明确的无效值，析构函数只释放实际持有的资源。",
       reference: {"title":"cppreference · 深拷贝与复制赋值的安全性","url":"https://en.cppreference.com/w/cpp/language/rule_of_three.html"}
     },
     {
@@ -583,6 +628,7 @@
       pitfalls: ["宣称哈希表在任何输入下都保证常数时间。"],
       followUp: "只想判断键是否存在，为什么慎用 m[key]？",
       followUpAnswer: "键缺失时下标访问可能插入一个值初始化的映射值，改变容器。只读查找可以用 find，C++20 也可用 contains。",
+      deepQuestion: "哈希查找中自定义相等谓词要和什么保持一致？", deepAnswer: "相等键必须产生相同的哈希值；相同哈希并不表示两个键一定相等。",
       reference: {"title":"cppreference · map 与 unordered_map 如何选","url":"https://en.cppreference.com/w/cpp/container/map.html"}
     },
     {
@@ -598,6 +644,7 @@
       pitfalls: ["把预留存储当成已构造对象。"],
       followUp: "每次插入前都 reserve(size()+1) 会更快吗？",
       followUpAnswer: "可能破坏容器的几何增长策略，导致频繁重分配和搬移。通常一次合理估算或者交给容器自行增长更合适。",
+      deepQuestion: "怎样记录扩容对性能的实际影响？", deepAnswer: "观察容量变化和元素复制移动次数，比较相同输入下的总时间与单次延迟尖峰。",
       reference: {"title":"cppreference · reserve 和 resize 的边界","url":"https://en.cppreference.com/w/cpp/container/vector/reserve.html"}
     },
     {
@@ -613,6 +660,7 @@
       pitfalls: ["用大顶堆却在每次溢出时弹出最大的值。"],
       followUp: "如果要求最终结果从大到小输出怎么办？",
       followUpAnswer: "小顶堆逐个弹出的次序从小到大。可以放进数组后反转，或者反向填充，额外花费 O(K log K) 时间。",
+      deepQuestion: "只找第 K 大且所有元素已在内存里呢？", deepAnswer: "若允许原地重排，可用 nth_element 定位目标排名，无需排序整个序列。",
       reference: {"title":"cppreference · 从数据流中取最大的 K 个数","url":"https://en.cppreference.com/w/cpp/container/priority_queue.html"}
     },
     {
@@ -628,6 +676,7 @@
       pitfalls: ["把模板和普通非模板函数分离编译的条件完全等同。"],
       followUp: "如果只支持 int 和 double，能保留 cpp 吗？",
       followUpAnswer: "可以在含定义的翻译单元为这两种参数显式实例化定义，必要时配合 extern template。新增参数组合时要同步维护。",
+      deepQuestion: "模板实例化过多导致二进制膨胀如何缓解？", deepAnswer: "把与类型无关的逻辑移到普通函数里，对常用类型集中实例化，并以目标文件大小验证效果。",
       reference: {"title":"cppreference · 模板为什么常放头文件","url":"https://en.cppreference.com/w/cpp/language/templates.html"}
     },
     {
@@ -643,6 +692,7 @@
       pitfalls: ["把所有参数都无条件 move，可能意外消耗调用者的左值。"],
       followUp: "const T&& 仍然是转发引用吗？",
       followUpAnswer: "不是。转发引用要求这里的 T 是需要推导且不带额外 cv 限定的模板参数。const T&& 不能按这个规则接收普通左值。",
+      deepQuestion: "完美转发能延长临时对象寿命吗？", deepAnswer: "不能。需要保存参数的异步组件应建立自己的所有权，或明确要求外部对象存活。",
       reference: {"title":"cppreference · 为什么需要完美转发","url":"https://en.cppreference.com/w/cpp/language/reference.html"}
     },
     {
@@ -658,6 +708,7 @@
       pitfalls: ["以为没选中的分支连语法都不检查。"],
       followUp: "指针类型已经在编译期确定，还要检查空指针吗？",
       followUpAnswer: "需要。类型是否为指针可以静态判断，某个指针值能不能解引用仍取决于运行时值和对象生命周期。",
+      deepQuestion: "希望不满足类型要求的函数根本不参与重载呢？", deepAnswer: "可用 C++20 约束，C++17 可以在适当的替换上下文使用 SFINAE。",
       reference: {"title":"cppreference · if constexpr 解决什么问题","url":"https://en.cppreference.com/w/cpp/language/if.html"}
     },
     {
@@ -673,6 +724,7 @@
       pitfalls: ["裸指针变量离开作用域本身不会替你 delete 它指向的资源。"],
       followUp: "如果析构中再次向外抛异常会怎样？",
       followUpAnswer: "若析构发生在处理原异常的栈展开期间，又有异常逃出析构函数，程序会调用 std::terminate。需要报告的失败宜提供显式关闭接口。",
+      deepQuestion: "异常展开时可以直接从析构函数向用户报告失败吗？", deepAnswer: "避免让异常逃出析构，改在显式提交或关闭时报告，析构只做兜底。",
       reference: {"title":"cppreference · 异常发生时怎样释放资源","url":"https://en.cppreference.com/w/cpp/language/throw.html"}
     },
     {
@@ -688,6 +740,7 @@
       pitfalls: ["把 throw e 当成原样转交当前异常。"],
       followUp: "多个 catch 的排列顺序重要吗？",
       followUpAnswer: "重要。按源码顺序选择第一个能匹配的处理器，具体派生类应放在基类之前，catch(...) 必须在最后。",
+      deepQuestion: "如果需要保存原异常到别的线程怎么办？", deepAnswer: "用 current_exception 捕获异常指针，经安全通道传递，再在目标线程重抛并处理。",
       reference: {"title":"cppreference · 捕获方式与重新抛出","url":"https://en.cppreference.com/w/cpp/language/catch.html"}
     },
     {
@@ -703,6 +756,7 @@
       pitfalls: ["交换对象不能自动撤销已经写入文件或发送到外部的内容。"],
       followUp: "这种保证也能让多线程读者安全访问吗？",
       followUpAnswer: "不能。异常安全和线程同步是两个问题。读写同一可变配置仍需同步，也可以在同步保护下发布不可变快照。",
+      deepQuestion: "多个读取者要在解锁后继续使用配置怎么办？", deepAnswer: "在锁内取得不可变快照的共享所有权，解锁后通过本地副本读取，避免悬空。",
       reference: {"title":"cppreference · 如何实现失败时保持原状态","url":"https://en.cppreference.com/w/cpp/language/exceptions.html"}
     },
     {
@@ -718,6 +772,7 @@
       pitfalls: ["说 C++17 保证了所有具名局部对象的返回值优化。"],
       followUp: "C++17 下 return T{} 呢？",
       followUpAnswer: "如果返回类型就是 T，同类型纯右值会直接构造结果对象。这和能否对有名字的局部变量实施 NRVO 是两条规则。",
+      deepQuestion: "函数参数也能使用具名返回值优化吗？", deepAnswer: "函数形参不符合 NRVO 的局部对象条件，但返回它时在适用条件下仍可隐式移动。",
       reference: {"title":"cppreference · 返回局部对象为什么慎用 move","url":"https://en.cppreference.com/w/cpp/language/copy_elision.html"}
     },
     {
@@ -733,6 +788,7 @@
       pitfalls: ["把装着 0 的 optional 当成空状态。"],
       followUp: "空对象调用 value() 和使用 * 有什么差别？",
       followUpAnswer: "在 C++17 中，value() 发现空状态会抛 bad_optional_access。直接解引用要求已有值，违反此前提会导致未定义行为。",
+      deepQuestion: "value_or 能否推迟昂贵的默认值计算？", deepAnswer: "不能，默认实参表达式会在调用前求值，需要惰性行为时应显式分支。",
       reference: {"title":"cppreference · 如何表达查询不到结果","url":"https://en.cppreference.com/w/cpp/utility/optional.html"}
     },
     {
@@ -748,6 +804,7 @@
       pitfalls: ["认为结构化绑定默认就是原元素的引用。"],
       followUp: "改成 auto& 后能直接修改 k 吗？",
       followUpAnswer: "map 的元素类型是 pair<const Key,T>，键仍为常量。需要换键时，C++17 可以先 extract 节点，修改后再插回并处理键冲突。",
+      deepQuestion: "修改键后插回时发现新键已经存在怎么办？", deepAnswer: "检查节点插入的返回结果，保留失败返回的节点，再按业务约定恢复旧键或合并。",
       reference: {"title":"cppreference · 范围循环中的复制问题","url":"https://en.cppreference.com/w/cpp/language/structured_binding.html"}
     },
     {
@@ -763,6 +820,7 @@
       pitfalls: ["只说使用 RAII 会自动避免死锁。"],
       followUp: "拿着锁调用用户回调有什么隐患？",
       followUpAnswer: "回调可能重新进入当前对象或获取未知顺序的其他锁。可以在锁内复制所需状态，释放锁后再调用，并说明快照的时效性。",
+      deepQuestion: "释放锁后调用回调可能看到什么变化？", deepAnswer: "共享状态可能已被后续线程修改，应传递不可变快照并明确通知对应的状态版本。",
       reference: {"title":"cppreference · 死锁怎么产生和避免","url":"https://en.cppreference.com/w/cpp/thread/scoped_lock.html"}
     },
     {
@@ -778,6 +836,7 @@
       pitfalls: ["把改成原子类型当成所有并发约束都得到了保护。"],
       followUp: "使用 compare_exchange_weak 失败后为什么要再检查库存？",
       followUpAnswer: "失败时 expected 会得到当前观察值，而且弱比较交换允许伪失败。循环应重新判断 expected 是否大于零，再计算新值并重试。",
+      deepQuestion: "如果扣库存还必须写入订单记录，单个 CAS 足够吗？", deepAnswer: "它只更新一个原子对象，跨状态一致性还需要统一的临界区或事务策略。",
       reference: {"title":"cppreference · 原子变量能保护整个操作吗","url":"https://en.cppreference.com/w/cpp/atomic/atomic/compare_exchange.html"}
     },
     {
@@ -793,9 +852,13 @@
       pitfalls: ["把一次通知理解成一定有一条任务留给当前线程。"],
       followUp: "服务关闭时如何让空队列上的所有等待者退出？",
       followUpAnswer: "在同一互斥量保护下设置停止标志，然后 notify_all。线程醒来时若已停止且队列为空就退出，最后由管理者 join 所有线程。",
+      deepQuestion: "多个生产者和消费者正常提交一个任务时一定要唤醒所有人吗？", deepAnswer: "一个任务通常用 notify_one；停止或多种等待条件同时变化时再考虑 notify_all，所有等待者都重新检查谓词。",
       reference: {"title":"cppreference · 条件变量为何需要谓词","url":"https://en.cppreference.com/w/cpp/thread/condition_variable/wait.html"}
     }
   ];
+  var lazy=typeof OralBank!=='undefined'
+  var bank=lazy?OralBank:require('./interview-bank')
+  bank.extend(cards,lazy)
   if (typeof module !== 'undefined' && module.exports) module.exports = cards;
   if (typeof window !== 'undefined') window.CppInterviewCards = cards;
 })();

@@ -12,9 +12,10 @@
     return s&&s.idx<s.ids.length?cards.filter(function(c){return c.id===s.ids[s.idx]})[0]:null
   }
   function summary(cards,records,course,now){
-    var out={total:0,attempted:0,clear:0,due:0}
+    var out={total:0,spoken:0,written:0,attempted:0,clear:0,due:0}
     pool(cards,course).forEach(function(c){
-      out.total++;var r=records[c.id];if(!r)return
+      out.total++;if(c.kind==='口述')out.spoken++;if(c.kind==='手写')out.written++
+      var r=records[c.id];if(!r)return
       out.attempted++;if(r.grade===2)out.clear++;if(r.dueAt<=now)out.due++
     })
     return out
@@ -66,7 +67,7 @@
     if(s.idx!==s.ids.length)return []
     return s.ids.map(function(id){
       var c=cards.find(function(card){return card.id===id}),grade=s.grades[id]
-      return {id:id,title:c.title,grade:grade,label:labels[grade]||'未记录'}
+      return {id:id,title:c.group==null?c.title:c.prompt,grade:grade,label:labels[grade]||'未记录'}
     })
   }
   function weak(review){return review.filter(function(r){return r.grade===0||r.grade===1})}
