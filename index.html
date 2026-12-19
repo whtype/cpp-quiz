@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>C++ 刷题 | 在线练习与面试自测</title>
-<meta name="description" content="免费在线练习 C++。1000 道选择题、12 个章节和 4 个拓展专题、24 道面试自测，含数组、指针、STL、异常处理等专题，随做随看解析，支持错题重练。">
+<meta name="description" content="免费在线练习 C++。1060 道选择题、12 个章节和 4 个拓展专题、24 道面试自测、12 道手写实战，含数组、指针、STL、异常处理等专题，随做随看解析，支持错题重练。">
 <meta name="theme-color" content="#ffffff">
-<meta name="cpp-quiz-release" content="3.1.1-practice">
+<meta name="cpp-quiz-release" content="3.2.1-practice">
 <link rel="canonical" href="https://whtype.github.io/cpp-quiz/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="C++ 刷题 | 每天 20 题，练好 C++">
-<meta property="og:description" content="1000 道选择题，12 个章节和 4 个拓展专题，还有口述和手写面试自测。打开就能练。">
+<meta property="og:description" content="1060 道选择题，12 个章节和 4 个拓展专题，还有口述和手写面试自测。打开就能练。">
 <meta property="og:url" content="https://whtype.github.io/cpp-quiz/">
 <meta property="og:image" content="https://whtype.github.io/cpp-quiz/site/share.png">
 <meta property="og:image:width" content="1200">
@@ -18,11 +18,11 @@
 <meta property="og:image:alt" content="C++ 刷题网站和扫码入口">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="site/mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="site/components.css?v=3.1.1">
-<link rel="stylesheet" href="preview-learning.css?v=3.1.1">
-<link rel="stylesheet" href="preview-interview.css?v=3.1.1">
-<link rel="stylesheet" href="site/main.css?v=3.1.1">
-<link rel="stylesheet" href="site/practice.css?v=3.1.1">
+<link rel="stylesheet" href="site/components.css?v=3.2.1">
+<link rel="stylesheet" href="preview-learning.css?v=3.2.1">
+<link rel="stylesheet" href="preview-interview.css?v=3.2.1">
+<link rel="stylesheet" href="site/main.css?v=3.2.1">
+<link rel="stylesheet" href="site/practice.css?v=3.2.1">
 </head>
 <body>
 <header class="top"><div class="wrap toolbar">
@@ -34,43 +34,34 @@
 </div></header>
 <main class="wrap" id="screen">
   <h1>C++ 在线刷题与面试自测</h1>
-  <p>1000 道选择题，12 个章节和 4 个拓展专题，涵盖数组、字符串、指针、类、STL 和异常处理。</p>
+  <p>1060 道选择题，12 个章节和 4 个拓展专题，涵盖数组、字符串、指针、类、STL 和异常处理。</p>
   <noscript>请开启浏览器的 JavaScript 后开始练习。</noscript>
 </main>
 <footer class="wrap"><span id="storage-status">学习记录保存在当前浏览器</span><div><a href="#import">导入题目</a><a href="https://github.com/whtype/cpp-quiz" target="_blank" rel="noopener">GitHub</a></div></footer>
 <div class="sheetwrap" id="sheetwrap"><div class="smask" onclick="closeBook()"></div><div class="spane" id="spane"></div></div>
 <dialog id="mobile-sheet" aria-label="答题卡"></dialog>
 <dialog id="share-box" aria-labelledby="share-title"></dialog>
-<script src="site/qrcode.js?v=3.1.1"></script>
+<script src="site/qrcode.js?v=3.2.1"></script>
 <script>var module = { exports: {} }</script>
-<script src="utils/adapter.js?v=3.1.1"></script>
+<script src="utils/adapter.js?v=3.2.1"></script>
 <script>var CppAdapter = module.exports; module = { exports: {} }</script>
-<script src="data/bank/p1.js?v=3.1.1"></script>
-<script src="data/bank/p2.js?v=3.1.1"></script>
-<script src="data/bank/p3.js?v=3.1.1"></script>
-<script src="data/bank/p4.js?v=3.1.1"></script>
-<script src="data/bank/p5.js?v=3.1.1"></script>
-<script src="data/bank/p6.js?v=3.1.1"></script>
-<script src="data/bank/modern-interview.js?v=3.1.1"></script>
-<script src="data/bank/systems-interview.js?v=3.1.1"></script>
-<script src="data/bank/algorithm-interview.js?v=3.1.1"></script>
-<script src="data/bank/language-drills.js?v=3.1.1"></script>
-<script src="data/bank/sequence-drills.js?v=3.1.1"></script>
-<script src="data/bank/object-drills.js?v=3.1.1"></script>
-<script>var BANK_ALL = [].concat(P1, P2, P3, P4, P5, P6, MODERN_INTERVIEW, SYSTEMS_INTERVIEW, ALGORITHM_INTERVIEW, LANGUAGE_DRILLS, SEQUENCE_DRILLS, OBJECT_DRILLS)</script>
-<script src="data/questions.js?v=3.1.1"></script>
-<script src="data/books.js?v=3.1.1"></script>
-<script src="utils/learning.js?v=3.1.1"></script>
-<script src="utils/interview.js?v=3.1.1"></script>
-<script src="data/interview-cards.js?v=3.1.1"></script>
-<script src="preview-learning.js?v=3.1.1"></script>
-<script src="web-storage.js?v=3.1.1"></script>
+<script src="site/catalog.js?v=3.2.1"></script>
+<script src="site/bank-config.js?v=3.2.1"></script>
+<script src="site/loader.js?v=3.2.1"></script>
+<script src="data/questions.js?v=3.2.1"></script>
+<script src="data/books.js?v=3.2.1"></script>
+<script src="utils/learning.js?v=3.2.1"></script>
+<script src="utils/interview.js?v=3.2.1"></script>
+<script src="data/interview-cards.js?v=3.2.1"></script>
+<script src="preview-learning.js?v=3.2.1"></script>
+<script src="web-storage.js?v=3.2.1"></script>
 <script>module = { exports: {} }</script>
-<script src="utils/store.js?v=3.1.1"></script>
+<script src="utils/store.js?v=3.2.1"></script>
 <script>var WebStore = module.exports</script>
-<script src="site/pages.js?v=3.1.1"></script>
-<script src="web-runtime.js?v=3.1.1"></script>
-<script src="preview-interview.js?v=3.1.1"></script>
-<script src="site/site.js?v=3.1.1"></script>
+<script src="site/lab-view.js?v=3.2.1"></script>
+<script src="site/pages.js?v=3.2.1"></script>
+<script src="web-runtime.js?v=3.2.1"></script>
+<script src="preview-interview.js?v=3.2.1"></script>
+<script src="site/site.js?v=3.2.1"></script>
 </body>
 </html>

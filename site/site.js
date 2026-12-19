@@ -3,6 +3,7 @@ var siteBase='https://whtype.github.io/cpp-quiz/'
 var chapterList=CppLearning.PRACTICE_COURSES.filter(function(c){return c.key})
 var activePage='', activeQuestion=''
 var paths={
+  trace:'M3 4h18v16H3zM7 9l3 3-3 3m6 0h4',
   algorithms:'M9 3h6v6H9zM2 15h6v6H2zM16 15h6v6h-6zM12 9v3m-7 3v-3h14v3',
   systems:'M3 4h18v13H3zM8 21h8m-4 0v-4',
   network:'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M3 12h18M12 3q-8 9 0 18 8-9 0-18',
@@ -42,8 +43,9 @@ function vSimpleHome(){
   h+='<a class="secondary" href="#learn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>自选练习</a></div></div>'
   h+='<img class="desk" src="site/desk.svg" alt="" fetchpriority="high"></section>'
   h+='<section class="chapters"><div class="section-title"><h2>章节练习</h2><div class="progress-info">已练 <b>'+MOCK_ANS+'</b> / '+quiz.QUESTIONS.length+' 题 <i></i> 正确率 <b>'+(MOCK_ANS?MOCK_ACC+'%':'—')+'</b></div></div><div class="chapter-grid">'
-  chapterList.forEach(function(c,i){
-    if(i===CppLearning.COURSES.length-1)h+='</div><div class="section-title"><h2>拓展练习</h2></div><div class="chapter-grid">'
+  chapterList.forEach(function(c){
+    if(c.key==='trace')h+='</div><div class="section-title"><h2>代码实战</h2></div><div class="chapter-grid lab-grid">'
+    if(c.key==='algorithms')h+='<a class="chapter" href="#coding/basics"><span class="topic-icon">'+icon('basics')+'</span><span><strong>手写实战</strong><small>12 题 · 附测试</small></span></a></div><div class="section-title"><h2>拓展练习</h2></div><div class="chapter-grid">'
     var list=CppLearning.select(quiz.QUESTIONS,{course:c.key}), done=list.filter(function(q){return PREVIEW_DONE[q.id]}).length
     h+='<a class="chapter" href="#chapter/'+c.key+'"><span class="topic-icon">'+icon(c.key)+'</span><span><strong>'+c.label+'</strong><small>'+(done?'已练 '+done+' / ':'')+list.length+' 题</small></span></a>'
   })
@@ -88,6 +90,7 @@ function vLearn(){
     (resume?'已保存进度，继续第 '+(cur.idx+1)+' 题。':(count<roundCount(f.count)?'本轮实际 '+count+' 题。':'')+(fresh?'优先出未练题，再补练习次数少的题。':'本轮优先复习练习次数少的题。'))+'</p></div>'
   h+='<button class="btn" '+(!count?'disabled':'')+' onclick="learnStart()">'+(resume?'继续练习 · 第 '+(cur.idx+1)+' / '+count+' 题':'开始刷题 · '+count+' 题')+'</button>'
   if(CppLearning.COURSES.some(function(c){return c.key===f.course}))h+='<button class="oral-entry" onclick="openInterview(LEARN_FILTER.course)">练习面试问答 →</button>'
+  if(CppLearning.COURSES.some(function(c){return c.key===f.course}))h+='<a class="lab-link" href="#coding/'+(f.course||'basics')+'">手写实战 · 下载带测试的代码</a>'
   return choices+h+'</section>'
 }
 function answerSheet(mobile){
@@ -121,6 +124,7 @@ function jumpTo(i){
 }
 function copyBooks(){copyText(window.BOOK_DATA.BOOKS.map(function(b){return b.title+' · '+b.author}).join('\n'),'书单已复制')}
 function shareTarget(){
+  if(state.page==='coding')return {url:siteBase+'#coding/'+state.lab,title:CppLearning.courseLabel(state.lab)+' · 手写实战'}
   var key=state.page==='learn'?LEARN_FILTER.course:state.page==='practice'&&state.mode==='study'?cur.studyCourse:''
   var interview=state.page==='interview'
   if(interview)key=ORAL_STATE.course
@@ -152,6 +156,7 @@ function copyShare(btn){
   }else manual()
 }
 function routeName(){
+  if(state.page==='coding')return 'coding/'+state.lab
   if(state.page==='wrong')return state.tab
   if(state.page==='learn'&&LEARN_FILTER.course)return 'chapter/'+LEARN_FILTER.course
   if(state.page==='interview'&&ORAL_STATE.course)return 'interview/'+ORAL_STATE.course
@@ -163,7 +168,7 @@ function mountPage(el,html){
     var change=!activePage||activePage===page||page==='result'?'replaceState':'pushState'
     if(location.hash||route!=='home')history[change](null,'',location.pathname+location.search+(route==='home'?'':'#'+route))
   }
-  var qid=(page==='practice'||page==='exam')?cur.idx:page==='interview'?(CppInterview.current(CppInterviewCards,ORAL_STATE)||{}).id:''
+  var qid=page==='coding'?state.lab:(page==='practice'||page==='exam')?cur.idx:page==='interview'?(CppInterview.current(CppInterviewCards,ORAL_STATE)||{}).id:''
   var moved=activePage!==page||activeQuestion!==qid
   activePage=page;activeQuestion=qid
   el.className='wrap page-'+page
@@ -175,12 +180,12 @@ function mountPage(el,html){
       grid.scrollTop=activeNumber.offsetTop-grid.offsetTop-(grid.clientHeight-activeNumber.clientHeight)/2
     }
     document.querySelectorAll('.toolbar nav a').forEach(function(a){
-      if(a.hash==='#'+(route.indexOf('chapter/')===0?'learn':route.split('/')[0]))a.setAttribute('aria-current','page')
+      if(a.hash==='#'+(page==='coding'?'interview':route.indexOf('chapter/')===0?'learn':route.split('/')[0]))a.setAttribute('aria-current','page')
       else a.removeAttribute('aria-current')
     })
     document.getElementById('storage-status').textContent=webStorageFailed?'浏览器无法保存记录，请检查存储权限':'学习记录保存在当前浏览器'
     if(moved)window.scrollTo(0,0)
-    var label={learn:CppLearning.courseLabel(LEARN_FILTER.course),interview:'面试自测',wrong:state.tab==='fav'?'我的收藏':'错题本',books:'C++ 书单',practice:titleOf(),exam:'模拟考试',result:'练习结果',import:'导入题目'}[page]
+    var label={coding:'手写实战',learn:CppLearning.courseLabel(LEARN_FILTER.course),interview:'面试自测',wrong:state.tab==='fav'?'我的收藏':'错题本',books:'C++ 书单',practice:titleOf(),exam:'模拟考试',result:'练习结果',import:'导入题目'}[page]
     document.title=label?label+' | C++ 刷题':'C++ 刷题 | 在线练习与面试自测'
   }
 }
@@ -190,6 +195,11 @@ function routeToPage(){
   var sheet=document.getElementById('mobile-sheet')
   if(sheet.open)sheet.close()
   state.openIdx=-1
+  if(parts[0]==='coding'){
+    state.page='coding'
+    state.lab=CppLearning.COURSES.some(function(c){return c.key&&c.key===key})?key:'basics'
+    render();return
+  }
   if(parts[0]==='chapter'&&courseExists(key)){openCourse(key);return}
   if(parts[0]==='interview'){openInterview(CppLearning.COURSES.some(function(c){return c.key===key})?key:undefined);return}
   if(hash==='wrong'||hash==='fav'){state.tab=hash;state.page='wrong'}
@@ -206,10 +216,10 @@ function routeToPage(){
   }else state.page='home'
   render()
 }
-window.addEventListener('hashchange',routeToPage)
+
 document.addEventListener('keydown',function(e){
   if(e.key==='Escape')closeBook()
-  if(!['exam','practice'].includes(state.page)||e.repeat||e.altKey||e.ctrlKey||e.metaKey||
+  if(state.loading||!['exam','practice'].includes(state.page)||e.repeat||e.altKey||e.ctrlKey||e.metaKey||
     document.querySelector('dialog[open]')||e.target.closest('input,textarea,select,[contenteditable]'))return
   var key=e.key.toUpperCase(),q=cur.list[cur.idx],a=cur.answers[q.id]
   if(/^[A-H1-8]$/.test(key)){
@@ -227,4 +237,8 @@ setInterval(function(){
     if(timer)timer.textContent=webTime()
   }
 },1000)
-routeToPage()
+QuizLoader.boot(function(){
+  webBoot()
+  window.addEventListener('hashchange',routeToPage)
+  routeToPage()
+})

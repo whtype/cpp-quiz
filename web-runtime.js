@@ -60,6 +60,9 @@ function vResult(){
   var h='<section class="scorecard"><div><h1>本轮完成</h1><p>答对 '+r.correct+' / '+r.total+' 题 · 用时 '+webTime()+'</p></div>'+
     '<b><span>'+r.score+'</span> 分</b></section><div class="btns"><button class="btn ghost" onclick="backToSetup()">返回'+(state.mode==='study'?'选题':'列表')+'</button>'+
     '<button class="btn" onclick="practiceAgain()">再来一组</button></div>'
+  if(state.mode==='study'&&cur.studyCourse&&CppLearning.COURSES.some(function(c){return c.key===cur.studyCourse})){
+    h+='<a class="lab-link" href="#coding/'+cur.studyCourse+'">试着自己写一遍 · '+CppLearning.courseLabel(cur.studyCourse)+'实战 →</a>'
+  }
   h+='<div class="review-head"><h2>逐题解析</h2><button aria-pressed="'+!only+'" onclick="filterResults(false)">全部 '+r.total+'</button>'+
     '<button '+(!errors?'disabled':'')+' aria-pressed="'+!!only+'" onclick="filterResults(true)">只看错题 '+errors+'</button></div><div class="items">'
   cur.list.forEach(function(q,i){
@@ -99,11 +102,10 @@ function webBoot(){
       cur={list:list,idx:Math.min(p.idx||0,list.length-1),answers:p.answers||{},resumed:!p.completed,
         completed:!!p.completed,studyCount:roundCount(p.count),studyLevel:p.level,studyCourse:p.course||'',startedAt:p.startedAt,finishedAt:p.finishedAt}
       state.mode=p.mode;state.cat=p.cat||''
-    }else WebStore.clearProgress()
+    } // A transient catalog failure must not erase a saved cloud-only session.
   }
   var baseRender=render
   render=function(){webSync();baseRender()}
   webSync()
   window.addEventListener('pagehide',webSync)
 }
-webBoot()

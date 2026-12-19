@@ -40,5 +40,10 @@ drills.forEach(function(q){
   assert.strictEqual(q.source,'原创练习',q.id)
   assert.strictEqual(new Set(q.options).size,4,q.id)
 })
-assert.strictEqual(Q.QUESTIONS.length,1000)
-console.log('PASS all 1000 questions reachable, including 250 chapter drills. Factual review is separate.')
+var traces=Q.QUESTIONS.filter(function(q){return /^run\d+$/.test(q.id)})
+assert.strictEqual(traces.length,60)
+L.COURSES.slice(1).forEach(function(c){
+  assert.strictEqual(traces.filter(function(q){return q.course===c.key}).length,5)
+})
+assert.strictEqual(Q.QUESTIONS.length,1060)
+console.log('PASS all 1060 questions reachable, including 250 chapter drills. Factual review is separate.')

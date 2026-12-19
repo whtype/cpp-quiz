@@ -18,6 +18,7 @@
     {key:'concurrency',label:'多线程',re:/线程|并发|原子|互斥|死锁|数据竞争|\b(?:thread|mutex|atomic|lock_guard|unique_lock|condition_variable|future|async|memory_order\w*)\b/}
   ]
   var PRACTICE_COURSES = COURSES.concat([
+    {key:'trace',label:'读代码猜输出'},
     {key:'algorithms',label:'数据结构与算法',re:/算法|排序|二叉树|链表|动态规划/},
     {key:'systems',label:'操作系统',re:/进程|系统调用|虚拟内存|Linux/},
     {key:'network',label:'网络与数据库',re:/网络|TCP|HTTP|UDP|数据库|SQL/},
@@ -79,6 +80,7 @@
     stl:'1-7 20 29 43 47',memory:'34-36 49',functions:'35 37 49',concurrency:'38 48-49',exceptions:'42 44'
   })
   function belongs(q, course) {
+    if (course.key === 'trace') return /^run\d+$/.test(q.id)
     if (q.course) return q.course === course.key
     if (lessons[q.id]) return lessons[q.id].indexOf(course.key) >= 0
     return course.re.test((q.q || '') + ' ' + (q.code || ''))

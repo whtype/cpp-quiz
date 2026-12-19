@@ -33,6 +33,7 @@ function oralRecap(v){
 function vInterview(){
   var v=CppInterview.view(CppInterviewCards,ORAL_STATE,Date.now()),q=v.card,s=v.summary
   var h='<div class="nav"><button class="nav-back oral-back" aria-label="返回首页" onclick="go(\'home\')">‹</button><div class="nav-title">面试自测</div></div><div class="interview">'
+  h+='<a class="lab-link" href="#coding/'+(ORAL_STATE.course||'basics')+'">手写实战 · 12 道可下载的 C++17 练习 →</a>'
   if(!v.completed)h+='<div class="oral-intro">先用自己的话回答，再对照要点。每轮最多 5 题。</div>'
   h+='<select class="oral-picker" aria-label="自测章节" onchange="oralChoose(this.value)">'
   CppLearning.COURSES.forEach(function(c){h+='<option value="'+c.key+'" '+(ORAL_STATE.course===c.key?'selected':'')+'>'+c.label+'</option>'})

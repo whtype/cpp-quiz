@@ -57,10 +57,32 @@ function startPractice(mode, cat, count) {
 }
 
 /* -------- 渲染 -------- */
+var viewVersion=0
+function pageQuestions(){
+  if(state.page==='practice'||state.page==='exam'){
+    var offset=Math.floor(cur.idx/50)*50
+    return cur.list.slice(offset,offset+50)
+  }
+  if(state.page==='result')return cur.list
+  if(state.page==='wrong')return (state.tab==='wrong'?MOCK_WRONG:MOCK_FAV).map(function(i){return quiz.QUESTIONS[i]})
+  return []
+}
 function render() {
   var el = document.getElementById('screen')
+  var version=++viewVersion
+  var waiting=state.page==='coding'?loadLabs():QuizLoader.ensure(pageQuestions())
+  state.loading=!!waiting
+  if(waiting){
+    mountPage(el,'<section class="bank-message" role="status">正在加载题目…</section>')
+    waiting.then(function(){
+      if(version===viewVersion)render()
+    },function(){
+      if(version===viewVersion)el.innerHTML='<section class="bank-message" role="alert">暂时无法加载题目，请检查网络。<button class="btn" onclick="render()">重新加载</button><a href="#home">返回首页</a></section>'
+    })
+    return
+  }
   var html = ''
-  var fn = { home: vHome, learn: vLearn, interview: vInterview, practice: vPractice, exam: vPractice, bank: vBank, result: vResult, wrong: vWrong, import: vImport, books: vBooks }[state.page]
+  var fn = { home: vHome, coding:vLab, learn: vLearn, interview: vInterview, practice: vPractice, exam: vPractice, bank: vBank, result: vResult, wrong: vWrong, import: vImport, books: vBooks }[state.page]
   html = fn ? fn() : vHome()
   mountPage(el, html)
 }

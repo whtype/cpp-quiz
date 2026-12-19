@@ -6,6 +6,12 @@
  *   p5 面试（一）对象模型/编译链接 p6 面试（二）系统/网络/工程
  */
 var LIST = [].concat(
+  require('./core1.js'),
+  require('./core2.js'),
+  require('./core3.js'),
+  require('./core4.js'),
+  require('./core5.js'),
+  require('./core6.js'),
   require('./p1.js'),
   require('./p2.js'),
   require('./p3.js'),
@@ -17,7 +23,8 @@ var LIST = [].concat(
   require('./algorithm-interview.js'),
   require('./language-drills.js'),
   require('./sequence-drills.js'),
-  require('./object-drills.js')
+  require('./object-drills.js'),
+  require('./trace.js')
 )
 
 if (typeof module !== 'undefined' && module.exports) module.exports = LIST

@@ -12,21 +12,21 @@ var P2 = [
     q: '需要按 key 有序遍历，应优先选哪个容器？',
     options: ['std::unordered_map', 'std::map', 'std::vector', 'std::list'],
     ans: [1],
-    exp: 'std::map 基于红黑树，中序遍历天然有序，查找/插入/删除都是 O(log n)。unordered_map 是哈希表，平均 O(1) 但遍历顺序不确定。要「有序」只能选 map（或排序后的 vector）。'
+    exp: "std::map 将键按比较器保持有序，对数复杂度查找。常见实现使用红黑树，标准并未指定具体树型。unordered_map 不保证有序遍历。"
   },
   {
     id: 's153', cat: 'syntax', type: 'single', level: 2,
-    q: 'std::map 的底层数据结构是？',
+    q: "主流标准库常用哪种结构实现 std::map？",
     options: ['哈希表', '红黑树', '跳表', '大顶堆'],
     ans: [1],
     exp: '标准只要求 map 的查找、插入、删除为对数复杂度且迭代器稳定，主流实现（libstdc++、libc++、MSVC）都用红黑树。哈希表是 unordered_map；跳表是 Redis 的 zset 用的，标准库没有。'
   },
   {
     id: 's154', cat: 'syntax', type: 'single', level: 2,
-    q: '频繁在容器中间插入删除元素，且要求迭代器不失效，应选？',
+    q: "在已知位置频繁插入、删除，要求其他未被删除元素的迭代器保持有效，选哪个容器？",
     options: ['std::vector', 'std::list', 'std::deque', 'std::array'],
     ans: [1],
-    exp: 'list 是双向链表，插入删除只改相邻节点的指针，O(1) 且其他节点的迭代器不受影响。vector 中间插入要搬移后续所有元素且迭代器全失效；deque 中间插入同样代价高。代价是 list 不支持随机访问、缓存局部性差。'
+    exp: "list 在已知位置插入、删除单个节点是常数复杂度。vector 不扩容时中间插入也会使插入处及之后的迭代器失效，扩容时全部失效。"
   },
   {
     id: 's155', cat: 'syntax', type: 'single', level: 2,
@@ -73,15 +73,10 @@ var P2 = [
   },
   {
     id: 's159', cat: 'syntax', type: 'single', level: 2,
-    q: '在 for (auto& x : v) 循环里对 v 做 push_back，会有什么问题？',
-    options: [
-      '没有任何问题',
-      '触发扩容时迭代器/引用失效，行为未定义，可能死循环或崩溃',
-      '只会漏掉新加的元素',
-      '编译错误'
-    ],
+    q: "在非空 std::vector<int> v 的范围 for 循环中 push_back 成功后继续循环，即使预留容量充足也有什么危险？",
+    options: ["没有任何问题","原来的尾后迭代器失效，继续用它做循环判断会产生未定义行为","只会漏掉新加的元素","编译错误"],
     ans: [1],
-    exp: 'range-for 底层用 begin/end 迭代器，push_back 触发扩容后旧迭代器全部悬空，end 还是旧值，继续解引用就是未定义行为。要么先算出要加多少再 reserve，要么用下标循环 v.size() 每次重新取。'
+    exp: "范围 for 会缓存 end()。push_back 即便不重分配也会使原 end() 失效。若只遍历原有元素，可以先保存初始 size，再按下标访问。"
   },
   {
     id: 's160', cat: 'syntax', type: 'single', level: 2,
@@ -92,19 +87,14 @@ var P2 = [
   },
   {
     id: 's161', cat: 'syntax', type: 'single', level: 2,
-    q: 'std::lower_bound 使用的前置条件是？',
-    options: [
-      '序列必须升序（或按同一比较器有序）',
-      '序列必须是链表',
-      '序列必须无重复元素',
-      '序列长度必须为 2 的幂'
-    ],
+    q: "C++17 中 std::lower_bound(first, last, value, comp) 对这个查询的区间顺序有什么要求？",
+    options: ["按 comp(element, value) 分区，所有 true 排在所有 false 前面","序列必须是链表","序列必须无重复元素","序列长度必须为 2 的幂"],
     ans: [0],
-    exp: 'lower_bound 是二分查找，要求区间已按同一比较器排好序，否则结果未定义（不会报错，只是答案错）。它返回第一个 >= value 的位置。对无序区间请先 sort。用自定义比较器时，传参的比较器必须与排序时一致。'
+    exp: "整体按同一比较器有序是充分条件，但对一次查询只要求分区。例如 [2,1,4,3] 对目标 3 满足小于 3 的元素都在前面的条件。结果指向第一个使谓词为假的元素，或 last。"
   },
   {
     id: 's162', cat: 'syntax', type: 'single', level: 3,
-    q: 'erase-remove 惯用法里，为什么不能直接用 v.erase(it) 循环删除？',
+    q: "遍历 vector 时，执行 v.erase(it) 后忽略返回值并继续 ++it 有什么问题？",
     options: [
       'erase 会返回新迭代器，循环里如果不接住就会跳到已失效的位置',
       'erase 不能删除单个元素',
@@ -128,19 +118,14 @@ var P2 = [
   },
   {
     id: 's164', cat: 'syntax', type: 'single', level: 2,
-    q: 'emplace_back 与 push_back 的区别是？',
-    options: [
-      'emplace_back 效率一定更高',
-      'emplace_back 用参数原地构造，push_back 先构造临时对象再移动/拷贝',
-      'emplace_back 不能用于 vector',
-      '两者完全等价'
-    ],
+    q: "对 std::vector<T>，emplace_back 和 push_back 的区别是什么？",
+    options: ["emplace_back 效率一定更高","emplace_back 可转发构造参数，push_back 接收 T 的左值或右值","emplace_back 不能用于 vector","两者完全等价"],
     ans: [1],
-    exp: 'emplace_back 把参数完美转发给元素类型的构造函数，直接在容器内存上构造，省掉一次临时对象。但如果本来就要传一个同类型对象（push_back(std::move(x))），两者差别不大。特殊场景下 emplace_back 反而更危险：vector<unique_ptr> 里 emplace_back(new T) 不是异常安全的，而且可能绕过 explicit 检查。'
+    exp: "例如 vector<string> 可用 emplace_back(3, x) 从长度和字符直接构造字符串。传入现有对象时，两者都可能拷贝或移动。"
   },
   {
     id: 's165', cat: 'syntax', type: 'single', level: 2,
-    q: '两个 shared_ptr 互相指向对方，会发生什么？',
+    q: "两个对象各用 shared_ptr 强持有对方，外部所有者全部释放且无人打破环，会怎样？",
     options: [
       '正常释放',
       '引用计数永远不为 0，内存泄漏',
@@ -176,15 +161,10 @@ var P2 = [
   },
   {
     id: 's168', cat: 'syntax', type: 'single', level: 3,
-    q: 'make_shared 相比 shared_ptr<T>(new T) 的优势，不包括？',
-    options: [
-      '一次内存分配同时放对象和控制块，效率更高',
-      '异常安全，不会出现 new 成功但控制块分配失败导致泄漏',
-      '可以配合 weak_ptr 使用',
-      '对象与控制块相邻，缓存更友好'
-    ],
+    q: "假设 make_shared 采用合并分配，下列哪一项是它与直接构造 shared_ptr<T>(new T) 共有的能力？",
+    options: ["调用方不需要写 new 表达式","对象与控制块共享一次分配","可以配合 weak_ptr 使用","弱引用存活时必须保留包含对象的整块合并存储"],
     ans: [2],
-    exp: 'weak_ptr 与是否用 make_shared 无关，两者都能用。make_shared 的真实优势是单次分配 + 异常安全 + 缓存局部性。它的代价：对象内存要等最后一个 weak_ptr 销毁才能回收（因为控制块和对象在同一块内存上）。'
+    exp: "两者都能配合 weak_ptr 使用。合并分配时，最后一个强引用释放时对象被销毁，但关联存储可能要等剩余弱引用销毁后才回收。"
   },
   {
     id: 's169', cat: 'syntax', type: 'single', level: 2,
@@ -267,27 +247,17 @@ var P2 = [
   },
   {
     id: 's176', cat: 'syntax', type: 'single', level: 2,
-    q: 'catch (Exception e) 按值捕获异常，主要问题是？',
-    options: [
-      '不能编译',
-      '会触发拷贝，且发生对象切片，派生类信息丢失',
-      '无法访问 e 的成员',
-      '会吞掉异常'
-    ],
+    q: "抛出派生异常对象，用可复制的基类 catch (Exception e) 按值捕获，主要问题是？",
+    options: ["不能编译","构造基类副本时发生对象切片，派生类信息丢失","无法访问 e 的成员","会吞掉异常"],
     ans: [1],
     exp: '按值捕获会拷贝一份异常对象，更严重的是如果抛的是派生类异常、catch 的是基类，会被切片成基类对象，虚函数失效。所以规范写法是 catch (const Exception& e)。按值捕获还会因为拷贝构造再抛异常而引出新问题。'
   },
   {
     id: 's177', cat: 'syntax', type: 'single', level: 3,
-    q: '析构函数里抛出异常会怎样？',
-    options: [
-      '正常传播给调用者',
-      '如果此时正在栈展开（已有异常未处理），会调用 std::terminate',
-      '自动被忽略',
-      '编译报错'
-    ],
+    q: "异常传播触发栈展开，销毁一个局部对象时又有异常从其析构函数逸出，会怎样？",
+    options: ["正常传播给调用者","调用 std::terminate","自动被忽略","编译报错"],
     ans: [1],
-    exp: 'C++11 起析构函数默认是 noexcept。若析构中抛异常而栈上已有另一个异常在传播，两个异常同时存在，程序直接 terminate。所以析构函数绝不该抛异常，必须把可能失败的操作（如 flush、close）放到普通成员函数里显式调用。'
+    exp: "关键在于第二个异常从栈展开期间调用的析构函数逸出。若在析构函数内捕获并处理，则不会因此终止。普通退出时还要考虑析构函数自己的异常说明。"
   },
   {
     id: 's178', cat: 'syntax', type: 'single', level: 1,
@@ -490,39 +460,24 @@ var P2 = [
   },
   {
     id: 's195', cat: 'syntax', type: 'single', level: 2,
-    q: 'auto 在推导时会丢掉什么？',
-    options: [
-      'const 和引用（除非写 auto& 或 const auto&）',
-      '指针类型',
-      '数组长度',
-      '模板参数'
-    ],
+    q: "已知 const int& r = 42;，auto a = r; 中 a 的类型是什么？",
+    options: ["int","const int","int&","const int&"],
     ans: [0],
-    exp: 'auto 遵循模板实参推导规则：顶层 const 和引用会被丢弃。const int& r = x; auto a = r; 得到的是 int 的副本。要保留需写 auto& / const auto&。另外 auto 无法推导出花括号初始化列表的类型（auto x = {1,2} 在 C++17 起才合法，且是 initializer_list）。'
+    exp: "按值 auto 推导去掉引用和顶层 const。若写 auto& a = r; 则得到 const int&。指向 const 对象的指针不会因此丢掉底层 const。"
   },
   {
     id: 's196', cat: 'syntax', type: 'single', level: 2,
-    q: 'decltype(x) 与 auto 推导结果的主要差别是？',
-    options: [
-      'decltype 保留引用和 const，auto 会丢弃',
-      'decltype 只能用于函数返回值',
-      'auto 更精确',
-      '两者完全一样'
-    ],
+    q: "已知 const int& x = 3; 比较 decltype(x) 和 auto y = x; 中 y 的类型。",
+    options: ["前者为 const int&，后者为 int","decltype 只能用于函数返回值","auto 更精确","两者完全一样"],
     ans: [0],
-    exp: 'decltype 给出表达式的「声明类型」，const int& 就是 const int&；auto 按值推导会剥掉引用和顶层 const。decltype((x)) 带括号时对左值返回 T&（引用），decltype(x) 返回 T——这个细节是 decltype(auto) 的基础。'
+    exp: "对无括号的名字，decltype(x) 得到其声明类型。auto y = x 按值推导为 int。对于普通 int 变量 n，decltype((n)) 则是 int&。"
   },
   {
     id: 's197', cat: 'syntax', type: 'single', level: 3,
-    q: 'C++17 的 if constexpr 与普通 if 的区别是？',
-    options: [
-      '前者在编译期求值，未命中的分支不会被实例化',
-      '前者运行更快',
-      '前者只能用于 bool',
-      '两者等价，只是写法不同'
-    ],
+    q: "C++17 函数模板实例化时，if constexpr 条件已确定，与普通 if 有什么区别？",
+    options: ["不实例化被舍弃的分支","前者运行更快","前者只能用于 bool","两者等价，只是写法不同"],
     ans: [0],
-    exp: 'if constexpr 的条件必须是编译期常量，且只有命中的分支会被实例化——这让「按类型分派」变得非常干净，替代了大量 SFINAE 和 tag dispatch。普通 if 的两个分支都会参与编译，写 std::string 和 int 混用的分支会直接报错。'
+    exp: "被舍弃的分支仍要能被解析，非依赖名字也会被检查。在模板外，不能用 if constexpr 隐藏任意无效代码。"
   },
   {
     id: 's198', cat: 'syntax', type: 'single', level: 3,

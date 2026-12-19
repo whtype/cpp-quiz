@@ -1,17 +1,29 @@
 var fs=require('fs'),vm=require('vm'),assert=require('assert')
 var memory={}
-function boot(hash){
+function boot(hash,customize){
   var element={style:{},innerHTML:'',scrollTop:0,classList:{add:function(){},remove:function(){},contains:function(){return false}}}
   var ctx={console:console,module:{exports:{}},location:{hash:hash||'',search:''},Date:Date,
     localStorage:{getItem:function(k){return memory[k]||null},setItem:function(k,v){memory[k]=v},removeItem:function(k){delete memory[k]}},
     document:{hidden:false,documentElement:{className:'still'},getElementById:function(){return element},addEventListener:function(){}},
     setTimeout:function(){},clearTimeout:function(){},setInterval:function(){},addEventListener:function(){},requestAnimationFrame:function(){}}
   ctx.window=ctx;vm.createContext(ctx)
+  ctx.requests=[]
+  ctx.document.createElement=function(){return {remove:function(){}}}
+  ctx.document.head={appendChild:function(tag){
+    ctx.requests.push(tag.src)
+    vm.runInContext(fs.readFileSync(tag.src.split('?')[0],'utf8'),ctx)
+    tag.onload()
+  }}
+  if(customize)customize(ctx)
   var html=fs.readFileSync('index.html','utf8'),re=/<script(?: src="([^"]+)")?[^>]*>([\s\S]*?)<\/script>/g,m
   while((m=re.exec(html)))vm.runInContext(m[1]?fs.readFileSync(m[1].split('?')[0],'utf8'):m[2],ctx,{filename:m[1]||'inline'})
+  ctx.screen=element
   return ctx
 }
-var b=boot();assert.ok(b.WebStore,'browser must use real storage');assert.strictEqual(b.MOCK_ANS,0)
+var b=boot()
+assert.strictEqual(b.requests.length,0)
+assert.ok(!b.quiz.QUESTIONS.some(q=>q.options),'homepage must not fetch question bodies')
+assert.ok(b.WebStore,'browser must use real storage');assert.strictEqual(b.MOCK_ANS,0)
 b.LEARN_FILTER={level:0,course:'arrays'};b.learnStart();var id=b.cur.list[0].id
 b.startPractice('wrong');assert.strictEqual(b.cur.list[0].id,id);assert.strictEqual(b.state.mode,'study')
 b.pick(b.cur.list[0].ans[0]);b.pick(b.cur.list[0].ans[0]);assert.strictEqual(b.WebStore.getStats().answered,1)
@@ -138,3 +150,83 @@ assert.ok(!session.vPractice().includes('answer right'))
 assert.ok(!session.vPractice().includes('正确答案'))
 assert.strictEqual(session.WebStore.getStats().answered,10)
 console.log('PASS code escaping, finish confirmation, wrong-only review and exam answer isolation')
+
+async function lazyTests(){
+  const settle=()=>new Promise(resolve=>setImmediate(resolve))
+  memory={}
+  let ctx=boot('#chapter/trace')
+  assert.strictEqual(ctx.requests.length,0)
+  ctx.learnStart()
+  await settle()
+  assert.strictEqual(ctx.requests.length,1)
+  assert.ok(ctx.requests[0].includes('trace.js'))
+  assert.ok(ctx.screen.innerHTML.includes('零件按每盒'))
+  ctx.pick(0)
+  ctx=boot('#session')
+  await settle()
+  assert.strictEqual(ctx.requests.length,0,'same-version session uses cached question data')
+  assert.ok(ctx.screen.innerHTML.includes('答对了'))
+  ctx=boot('#coding/arrays')
+  await settle()
+  assert.ok(ctx.screen.innerHTML.includes('把空位移到末尾'))
+  assert.ok(!ctx.screen.innerHTML.includes('while (w'))
+  assert.strictEqual(ctx.shareTarget().url,'https://whtype.github.io/cpp-quiz/#coding/arrays')
+  assert.ok(ctx.labFile(ctx.currentLab(),false,'// my answer').includes('// my answer'))
+  memory={}
+  let deferred=[]
+  ctx=boot('#chapter/arrays',c=>{c.document.head.appendChild=t=>deferred.push(t)})
+  ctx.learnStart()
+  assert.ok(ctx.state.loading)
+  ctx.go('home')
+  deferred.forEach(t=>t.onerror())
+  await settle()
+  assert.strictEqual(ctx.state.page,'home')
+  assert.ok(!ctx.screen.innerHTML.includes('重新加载'))
+  ctx.startToday()
+  deferred.filter(t=>t.onerror).forEach(t=>t.onerror())
+  await settle()
+  assert.ok(ctx.screen.innerHTML.includes('重新加载'))
+  ctx=boot('#session')
+  await settle()
+  assert.ok(ctx.screen.innerHTML.includes('答题卡'))
+  let local=require('../data/questions').QUESTIONS
+  await ctx.QuizLoader.ensure(ctx.quiz.QUESTIONS)
+  local.forEach(q=>{
+    let hydrated=ctx.quiz.getById(q.id)
+    assert.strictEqual(hydrated.q,q.q,q.id)
+    assert.strictEqual(hydrated.exp,q.exp,q.id)
+    assert.deepStrictEqual(Array.from(hydrated.ans),q.ans,q.id)
+  })
+  console.log('PASS lazy bank: no preload, per-round cache, late errors, retries, all 1060 bodies, labs')
+  memory={}
+  let urls=[]
+  let cfg={url:'https://example.supabase.co',publishableKey:'sb_publishable_test'}
+  function cloudTab(){
+    let env={AbortController,setTimeout,clearTimeout,QUIZ_CLOUD:cfg,localStorage:ctx.localStorage,CppLearning:ctx.CppLearning}
+    env.fetch=async url=>{
+      urls.push(url)
+      let remote=local.slice(0,1001).map(q=>({...q,revision:'r1'}))
+      let query=new URL(url).searchParams
+      let selected=query.get('id')
+      if(selected){
+        return {ok:true,json:async()=>selected.slice(4,-1).split(',').map(id=>({id,revision:'r1',payload:local.find(q=>q.id===id)}))}
+      }
+      let offset=Number(query.get('offset'))
+      return {ok:true,json:async()=>remote.slice(offset,offset+500).map(({id,level,cat,course,revision})=>({id,level,cat,course,revision}))}
+    }
+    for(let file of ['site/catalog.js','site/loader.js'])vm.runInNewContext(fs.readFileSync(file,'utf8'),env)
+    return env.QuizLoader
+  }
+  let cloud=cloudTab()
+  await new Promise(resolve=>cloud.boot(resolve))
+  assert.strictEqual(urls.length,3)
+  await cloud.ensure(cloud.index.slice(0,20))
+  assert.strictEqual(urls.length,4)
+  assert.strictEqual(new URL(urls[3]).searchParams.get('id').slice(4,-1).split(',').length,20)
+  assert.strictEqual(cloud.index.filter(q=>q.options).length,20)
+  cloud=cloudTab()
+  await new Promise(resolve=>cloud.boot(resolve))
+  assert.strictEqual(cloud.ensure(cloud.index.slice(0,20)),null)
+  console.log('PASS mock Supabase pagination, 20-ID request and revision cache')
+}
+lazyTests().catch(e=>{console.error(e);process.exitCode=1})

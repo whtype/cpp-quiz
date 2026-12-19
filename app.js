@@ -33,7 +33,7 @@ App({
     }
 
     // 3. 首次启动（没有任何在线题缓存）→ 后台静默拉一次开源题
-    //    失败了也不打扰用户，内置 1000 题照样能刷
+    //    失败了也不打扰用户，内置 1060 题照样能刷
     var that = this
     this.globalData.booting = true
     setTimeout(function () {

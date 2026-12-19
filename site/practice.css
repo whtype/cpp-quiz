@@ -1,3 +1,5 @@
+.bank-message{grid-column:1/-1;margin:48px auto;text-align:center;color:var(--ink2)}
+.bank-message .btn{margin:16px auto}
 /* 选题 */
 .page-learn{display:grid;grid-template-columns:minmax(0,1fr) 364px;gap:32px;align-items:start}
 .catalog-head,.setup-title,.review-head,.scorecard{display:flex;align-items:center;justify-content:space-between}
@@ -171,3 +173,22 @@ body:has(dialog[open]){overflow:hidden}
   .quiz-heading button{font-size:.79rem}
   .scorecard b span{font-size:2rem}
 }
+
+.lab-link{display:block;text-align:center;padding:10px;color:var(--accent-2);font-size:.93rem;background:var(--accent-soft);border-radius:10px;margin:14px auto}
+.setup .lab-link{margin:10px 0 0}
+.lab-view{background:white;border:1px solid var(--line);border-radius:16px;padding:26px;overflow-wrap:anywhere}
+.lab-title{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.lab-title h1{font-size:1.42rem}
+.lab-title select{max-width:55%;width:auto}
+.lab-view h2{font-size:1.25rem;margin:22px 0 6px}
+.lab-view p{line-height:1.85}
+.lab-view details{margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:12px}
+.lab-view summary{cursor:pointer;font-weight:600}
+.lab-view .btn{margin:15px 0 8px}
+.lab-view small{display:block;color:var(--ink3);font-size:.88rem}
+.lab-view p+small,.lab-view .snippet+p{margin-top:14px}
+.lab-view .oral-draft{font: .95rem/1.5 Consolas,monospace;tab-size:4;min-height:185px}
+@media(max-width:600px){.lab-view{padding:14px}.lab-title h1{font-size:1.17rem}.lab-title select{padding:9px 28px 9px 8px;font-size:.88rem}.lab-view details{padding:10px}}
+
+.chapter-grid.lab-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.catalog .extras .chapter:first-child{grid-column:1/-1}
