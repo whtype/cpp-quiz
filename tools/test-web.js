@@ -552,4 +552,70 @@ async function lazyTests(){
   assert.strictEqual(cloud.ensure(cloud.index.slice(0,20)),null)
   console.log('PASS mock Supabase pagination, 20-ID request and revision cache')
 }
-lazyTests().catch(e=>{console.error(e);process.exitCode=1})
+async function profileTests(){
+  memory={}
+  const ctx=boot(),fields={}
+  const field=id=>fields[id]||(fields[id]={querySelectorAll:()=>[],showModal(){this.open=true}})
+  ctx.document.getElementById=field
+  ctx.document.querySelector=id=>id==='.auto-running'?null:field(id)
+  const submit={preventDefault(){}}
+  ctx.openProfile()
+  assert.ok(!field('profile-body').innerHTML.includes('email-login'))
+  assert.strictEqual(ctx.requests.length,0)
+  assert.strictEqual(ctx.profileSettings().goal,20)
+  field('local-name').value='  林<C++> '
+  field('local-goal').value='5'
+  ctx.saveProfile(submit)
+  ctx.todayCount(1)
+  ctx.WebStore.toggleFav('base001')
+  ctx.openProfile()
+  assert.ok(field('profile-body').innerHTML.includes('收藏 ↗<b>1</b>'))
+  assert.strictEqual(field('profile-label').textContent,'林<C++>')
+  assert.ok(!field('profile-body').innerHTML.includes('林<C++>'))
+  assert.strictEqual(boot().profileSettings().goal,5)
+  const config={url:'https://test.supabase.co',publishableKey:'sb_publishable_example123456789'}
+  assert.ok(ctx.configuredAccount(config))
+  assert.ok(!ctx.configuredAccount({...config,publishableKey:'private'}))
+  assert.ok(!ctx.configuredAccount({...config,url:'https://test.supabase.co/other'}))
+  const member={id:'11111111-1111-1111-1111-111111111111',email:'user@example.test'}
+  let reloads=0,listener,redirect,exchanged,otp,loggedIn=false
+  ctx.location={href:'https://example.test/quiz/?code=example#home',origin:'https://example.test',pathname:'/quiz/',reload:()=>reloads++}
+  ctx.URL=URL
+  ctx.history={replaceState:(a,b,p)=>{redirect=p}}
+  ctx.QuizAuthClient=class{
+    constructor(options){assert.strictEqual(options.flowType,'pkce')}
+    async exchangeCodeForSession(code){exchanged=code;loggedIn=true;return {error:null}}
+    async getSession(){return {data:{session:loggedIn?{user:member}:null}}}
+    async getUser(){return {data:{user:member}}}
+    onAuthStateChange(fn){listener=fn}
+    async signOut(opts){assert.strictEqual(opts.scope,'local');listener('SIGNED_OUT',null);return {}}
+    async signInWithOtp(opts){otp=opts;return {error:{status:429}}}
+  }
+  await ctx.restoreAccount(config)
+  assert.strictEqual(redirect,'/quiz/#home')
+  assert.strictEqual(exchanged,'example')
+  assert.strictEqual(ctx.todayCount(),0)
+  assert.strictEqual(ctx.profileSettings().name,'')
+  assert.ok(!ctx.WebStore.isFav('base001'))
+  assert.notStrictEqual(ctx.choiceFilterKey(),'choiceFilters')
+  ctx.wx.setStorageSync('profile',{name:'账号一',goal:30})
+  ctx.openProfile()
+  await ctx.leaveAccount()
+  assert.strictEqual(reloads,1)
+  assert.strictEqual(ctx.profileSettings().name,'账号一','before reload pagehide must use the old namespace')
+  ctx.selectAccount({id:'22222222-2222-2222-2222-222222222222'})
+  assert.strictEqual(ctx.profileSettings().goal,20)
+  ctx.selectAccount(null)
+  assert.strictEqual(ctx.todayCount(),1)
+  assert.strictEqual(ctx.profileSettings().name,'林<C++>')
+  assert.strictEqual(ctx.choiceFilterKey(),'choiceFilters')
+  assert.ok(ctx.WebStore.isFav('base001'))
+  ctx.openProfile()
+  field('login-email').value=member.email
+  await ctx.requestLogin(submit)
+  assert.strictEqual(otp.options.emailRedirectTo,'https://example.test/quiz/')
+  assert.ok(field('profile-notice').textContent.includes('频繁'))
+  assert.ok(!ctx.accountBusy)
+  console.log('PASS guest profile, favorites, account isolation, login callback, throttling and logout')
+}
+lazyTests().then(profileTests).catch(e=>{console.error(e);process.exitCode=1})

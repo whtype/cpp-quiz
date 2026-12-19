@@ -202,7 +202,6 @@ function mountPage(el,html){
   el.innerHTML=html
   if(page==='home')requestAnimationFrame(loadDirectory)
   if(document.querySelectorAll){
-    document.getElementById('progress-menu').open=false
     updateProgress()
     var activeNumber=el.querySelector('.numbers [aria-current]')
     if(activeNumber){
@@ -247,13 +246,9 @@ function routeToPage(){
   render()
 }
 
-document.addEventListener('click',function(e){
-  if(!e.target.closest('#progress-menu'))document.getElementById('progress-menu').open=false
-})
 document.addEventListener('keydown',function(e){
-  var progress=document.getElementById('progress-menu')
-  if(e.key==='Escape'){closeBook();progress.open=false}
-  if(progress.open)return
+  if(e.key==='Escape')closeBook()
+  if(document.getElementById('profile').open)return
   if(state.page==='home'&&e.key==='/'&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.isComposing&&
      !e.target.closest('input,textarea,select,dialog,[contenteditable]')){
     var input=document.getElementById('query')
@@ -281,8 +276,14 @@ setInterval(function(){
     if(timer)timer.textContent=webTime()
   }
 },1000)
-QuizLoader.boot(function(){
-  webBoot()
-  window.addEventListener('hashchange',routeToPage)
-  routeToPage()
-})
+function startWebsite(){
+  readChoiceFilters()
+  loadOralStorage()
+  QuizLoader.boot(function(){
+    webBoot()
+    window.addEventListener('hashchange',routeToPage)
+    routeToPage()
+    if(accountClient&&accountNotice)openProfile()
+  })
+}
+bootAccount(startWebsite)

@@ -27,6 +27,9 @@ function webSync(){
       lastPracticeSnapshot=serialized
     }
   }
+  refreshWebStats()
+}
+function refreshWebStats(){
   var s=WebStore.getStats()
   PREVIEW_DONE={}
   Object.keys(s.records).forEach(function(id){if(s.records[id].t)PREVIEW_DONE[id]=s.records[id].t})

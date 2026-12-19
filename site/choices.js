@@ -2,25 +2,18 @@
 var directoryPageSize=15, directoryRequest, returnToList=false, directoryRows=[], matches=[]
 var filtersDefault={course:'',unit:'',level:'',kind:'',status:'',term:'',page:1}
 var filtersNow=Object.assign({},filtersDefault)
-try{
-  var savedFilters=JSON.parse(sessionStorage.getItem('choiceFilters'))
-  if(savedFilters&&Object.keys(filtersDefault).every(function(k){return typeof savedFilters[k]===typeof filtersDefault[k]}))
-    filtersNow=savedFilters
-}catch(e){/* Session storage is optional. */}
-
+function readChoiceFilters(){
+  try{
+    var saved=JSON.parse(sessionStorage.getItem(choiceFilterKey()))
+    if(saved&&Object.keys(filtersDefault).every(function(k){return typeof saved[k]===typeof filtersDefault[k]}))
+      filtersNow=saved
+  }catch(e){/* Session storage is optional. */}
+}
 function todayCount(add){
   var date=new Date().toDateString(),day=wx.getStorageSync('choicesToday')
-  if(!day||day.date!==date)day={date:date,count:0}
+  if(!day||day.date!==date||!Number.isSafeInteger(day.count)||day.count<0)day={date:date,count:0}
   if(add){day.count+=add;wx.setStorageSync('choicesToday',day)}
   return day.count
-}
-function updateProgress(){
-  var today=todayCount()
-  document.getElementById('daily-count').textContent='今日 '+today+' / 20'
-  document.getElementById('progress-detail').innerHTML='<b>今日已答 '+today+' / 20 题</b>'+
-    '<progress max="20" value="'+Math.min(today,20)+'"></progress>'+
-    '<div>累计已练 <b>'+MOCK_ANS+' 题</b></div><div>正确率 <b>'+(MOCK_ANS?MOCK_ACC+'%':'—')+'</b></div>'+
-    '<a href="#wrong">待复习 <b>'+MOCK_WRONG.length+' 题 →</b></a>'
 }
 function choiceHome(){
   var resume=cur.list.length&&!cur.completed
@@ -71,7 +64,7 @@ function ensureTitles(){
       else reject(Error('目录加载失败'))
     }
     var timer=setTimeout(finish,12000)
-    tag.src='site/titles.js?v=3.10.1'
+    tag.src='site/titles.js?v=3.11.0'
     tag.onload=tag.onerror=finish
     document.head.appendChild(tag)
   }).finally(function(){directoryRequest=null})
@@ -161,7 +154,7 @@ function drawDirectory(){
   matches=matchingRows(f,s)
   var total=matches.length,pages=Math.ceil(total/directoryPageSize)
   f.page=Math.max(1,Math.min(Math.floor(f.page)||1,pages))
-  try{sessionStorage.setItem('choiceFilters',JSON.stringify(f))}catch(e){}
+  try{sessionStorage.setItem(choiceFilterKey(),JSON.stringify(f))}catch(e){}
   document.getElementById('matchCount').textContent=total+' 题'
   var startButton=document.getElementById('dir-start'),resume=cur.list.length&&!cur.completed
   var filtered=filterActive()&&!resume

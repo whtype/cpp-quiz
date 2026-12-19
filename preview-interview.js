@@ -1,11 +1,7 @@
 /* Browser presentation of the same interview model used by the mini-program. */
 // Use the pre-3.7 snapshot as a fallback. Independent keys prevent concurrent
 // writes to different chapters or grades from replacing one another.
-var ORAL_STATE=WebStore.getPref('interviewPractice',{})||{}
-ORAL_STATE.sessions=ORAL_STATE.sessions||{}
-ORAL_STATE.records=ORAL_STATE.records||{}
-var lastOralCourse=wx.getStorageSync('oral_course')
-if(typeof lastOralCourse==='string')ORAL_STATE.course=lastOralCourse
+var ORAL_STATE
 function oralReadRound(key){
   return wx.getStorageSync('oral_round_'+key)||ORAL_STATE.sessions[key]
 }
@@ -13,14 +9,21 @@ function oralReadGrade(id){
   var saved=wx.getStorageSync('oral_grade_'+id)
   if(saved)ORAL_STATE.records[id]=saved
 }
-CppLearning.COURSES.forEach(function(c){
-  var key=c.key||'all',round=oralReadRound(key)
-  if(round)ORAL_STATE.sessions[key]=round
-})
-CppInterviewCards.forEach(function(q){oralReadGrade(q.id)})
+function loadOralStorage(){
+  ORAL_STATE=WebStore.getPref('interviewPractice',{})||{}
+  ORAL_STATE.sessions=ORAL_STATE.sessions||{}
+  ORAL_STATE.records=ORAL_STATE.records||{}
+  var lastOralCourse=wx.getStorageSync('oral_course')
+  if(typeof lastOralCourse==='string')ORAL_STATE.course=lastOralCourse
+  CppLearning.COURSES.forEach(function(c){
+    var key=c.key||'all',round=oralReadRound(key)
+    if(round)ORAL_STATE.sessions[key]=round
+  })
+  CppInterviewCards.forEach(function(q){oralReadGrade(q.id)})
+}
 window.addEventListener('storage',function(event){
-  var prefix='web_oral_grade_'
-  if(event.key&&event.key.indexOf(prefix)===0)oralReadGrade(event.key.slice(prefix.length))
+  var prefix=webPrefix+'oral_grade_'
+  if(ORAL_STATE&&event.key&&event.key.indexOf(prefix)===0)oralReadGrade(event.key.slice(prefix.length))
 })
 var oralPending={}
 function loadOralChapter(course){
